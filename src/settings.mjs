@@ -48,11 +48,20 @@ const EXACT_CATEGORY = new Map([
   ["dithering", "video"],
   ["texture_filter", "video"],
   ["texture_filtering", "video"],
+  ["tex_filter", "video"],
+  ["tex_filter_extra", "video"],
   ["pgxp", "video"],
+  ["pgxp_perspective", "video"],
+  ["pgxp_culling", "video"],
+  ["pgxp_depth", "video"],
   ["wireframe", "video"],
   ["antialiasing", "video"],
+  ["fxaa", "video"],
+  ["downsample", "video"],
+  ["true_color", "video"],
   ["msaa", "video"],
   ["anisotropic", "video"],
+  ["anisotropy", "video"],
   ["texture_compression", "video"],
   // Audio
   ["volume", "audio"],
@@ -133,7 +142,7 @@ export function groupSettings(settings) {
   const buckets = new Map(SETTING_CATEGORIES.map((cat) => [cat, []]));
   const list = Array.isArray(settings) ? settings : [];
   for (const s of list) {
-    if (!s || !s.id) continue;
+    if (!s || !s.id || s.owner === "app") continue;
     const cat = classifySetting(s);
     buckets.get(cat).push(s);
   }

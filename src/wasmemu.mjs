@@ -648,9 +648,13 @@ export async function createPlayer(target, options = {}) {
         coreHello = msg.hello;
         coreReadsFiles = Boolean(msg.readsFiles);
         const exts = Array.isArray(coreHello?.emulator?.files)
-          ? coreHello.emulator.files.map((ext) => `.${String(ext).replace(/^\./, "")}`).join(",")
-          : "";
-        if (exts) fileInput.accept = exts;
+          ? coreHello.emulator.files.map((ext) => `.${String(ext).replace(/^\./, "")}`)
+          : [];
+        if (exts.length && !coreReadsFiles && !coreMeta(coreId).multiFile) {
+          fileInput.accept = exts.join(",");
+        } else {
+          fileInput.removeAttribute("accept");
+        }
 
         // Restore persisted per-core settings & control bindings
         const savedPrefs = await storage.loadPrefs(`core:${coreId}`);
@@ -1939,6 +1943,7 @@ export class EmuforgePlayerElement extends (typeof HTMLElement !== "undefined" ?
       dataUrl: this.getAttribute("data") || undefined,
       wasmUrl: this.getAttribute("wasm") || undefined,
       gpuUrl: this.getAttribute("gpu") || undefined,
+      metaUrl: this.getAttribute("meta") || undefined,
       channel: this.getAttribute("channel") || "stable",
       language: this.getAttribute("language") || "auto",
       touch: this.getAttribute("touch") || "auto",
