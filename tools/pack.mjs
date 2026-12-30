@@ -233,15 +233,17 @@ function buildCdnLandingHtml(version, channelsSummary) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>emuforge wasmemu distribution</title>
+  <link rel="icon" href="./wasmemu-icon.svg" type="image/svg+xml">
   <style>
-    body { font: 15px/1.6 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; background: #0c0e13; color: #e6ecf5; }
-    a { color: #5cb8ff; }
-    code { background: #182030; padding: 2px 6px; border-radius: 4px; }
-    .card { background: #141925; border: 1px solid #263147; border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+    body { font: 15px/1.6 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; background: #080d14; color: #eff5fa; }
+    a { color: #0ea5e9; }
+    code { background: #142030; padding: 2px 6px; border-radius: 4px; }
+    .card { background: #111824; border: 1px solid #223248; border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+    .logo { max-width: 340px; height: auto; display: block; margin-bottom: 12px; }
   </style>
 </head>
 <body>
-  <h1>emuforge wasmemu</h1>
+  <img class="logo" src="./wasmemu-text.svg" alt="wasmemu">
   <p>Static WebAssembly emulator player and core distribution (v${version}). No BIOS files are required.</p>
   <div class="card">
     <h2>Available Channels</h2>
@@ -265,11 +267,15 @@ export function packWasmemu(opts) {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
 
-  // 1. Copy the player shell, styles, 16-locale catalogs, and forge-wasm runtime.
+  // 1. Copy the player shell, styles, 16-locale catalogs, logos, and forge-wasm runtime.
   copyTree(SRC_DIR, outDir);
   for (const extra of ["COPYING", "ATTRIBUTION.md"]) {
     const p = path.join(REPO_ROOT, extra);
     if (fs.existsSync(p)) fs.copyFileSync(p, path.join(outDir, extra));
+  }
+  for (const logo of ["wasmemu-text.svg", "wasmemu-icon.svg"]) {
+    const p = path.join(REPO_ROOT, "assets", "logo", logo);
+    if (fs.existsSync(p)) fs.copyFileSync(p, path.join(outDir, logo));
   }
 
   // Optional core filter (`--cores nes,snes,ps1,n64,dc`)

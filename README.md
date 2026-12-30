@@ -1,4 +1,6 @@
-# wasmemu
+<p align="center">
+  <img src="assets/logo/wasmemu-text.svg" alt="wasmemu" width="420">
+</p>
 
 Embeddable WebAssembly emulator player and static packager for [emuforge](https://emuforge.org) cores.
 
