@@ -25,10 +25,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - name: Verify i18n and unit tests
-        run: |
-          node tools/check-i18n.mjs
-          node --test tools/test.mjs
+      - name: Run checks
+        run: ./tools/check.sh
       - name: Fetch stable and nightly WebAssembly cores
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,10 +51,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="${{ inputs.tag || github.ref_name }}"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" dist/archives/* --clobber
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" -R "$GITHUB_REPOSITORY" dist/archives/* --clobber
           else
-            gh release create "$tag" dist/archives/* \
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" dist/archives/* \
+              --target "$GITHUB_SHA" \
               --title "wasmemu $tag" \
               --notes "Embeddable emuforge WebAssembly player, stable and nightly core bundles, and individual core packs. See docs/releases.md for details."
           fi

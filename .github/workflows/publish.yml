@@ -44,10 +44,8 @@ jobs:
           git -C "$work/frontend" sparse-checkout set --no-cone '/assets/i18n/'
           git -C "$work/frontend" checkout -q
           node tools/sync-i18n.mjs "$work/frontend/assets/i18n"
-      - name: Verify i18n and unit tests
-        run: |
-          node tools/check-i18n.mjs
-          node --test tools/test.mjs
+      - name: Run checks
+        run: ./tools/check.sh
       - name: Fetch stable and nightly WebAssembly cores
         env:
           GH_TOKEN: ${{ github.token }}
@@ -97,10 +95,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view nightly >/dev/null 2>&1; then
-            gh release upload nightly dist/archives/* --clobber
+          if gh release view nightly -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload nightly -R "$GITHUB_REPOSITORY" dist/archives/* --clobber
           else
-            gh release create nightly dist/archives/* \
+            gh release create nightly -R "$GITHUB_REPOSITORY" dist/archives/* \
+              --target "$GITHUB_SHA" \
               --prerelease \
               --title "wasmemu nightly bundles" \
               --notes "Rolling nightly bundles for self-hosting wasmemu (player shell, all-in-one console bundle, and individual core packs)."
