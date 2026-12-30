@@ -41,7 +41,8 @@
       "controls": "按鍵設定",
       "about": "關於"
     },
-    "navHint": "導覽: 方向鍵 / 十字鍵 | 確認: Enter / A | 返回: Esc / B | 分頁: L1 / R1"
+    "navHint": "導覽: 方向鍵 / 十字鍵 | 確認: Enter / A | 返回: Esc / B | 分頁: L1 / R1",
+    "closeGame": "結束遊戲"
   },
   "categories": {
     "video": "視訊",

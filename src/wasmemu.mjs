@@ -266,6 +266,23 @@ export async function createPlayer(target, options = {}) {
   stage.appendChild(canvasGpu);
 
   // Top auto-hiding HUD bar (hidden until a game is running, fades completely when idle)
+  const allow = {
+    closeGame: options.allowCloseGame !== false,
+    openGame: options.allowOpenGame !== false,
+    saveStates: options.allowSaveStates !== false,
+    batterySaves: options.allowBatterySaves !== false,
+    coreSettings: options.allowCoreSettings !== false,
+    displaySettings: options.allowDisplaySettings !== false,
+    controls: options.allowControls !== false,
+    fastForward: options.allowFastForward !== false,
+    fullscreen: options.allowFullscreen !== false,
+    screenshot: options.allowScreenshot !== false,
+    reset: options.allowReset !== false,
+    discSwap: options.allowDiscSwap !== false,
+    about: options.allowAbout !== false,
+  };
+  const saveSlotCount = Math.max(1, Math.min(10, Number(options.saveSlots ?? STATE_SLOTS) | 0));
+  const persistPrefs = options.persistPrefs !== false;
   const hudMode = options.hud || "auto"; // "auto" | "always" | "hidden"
   const menuMode = options.menu || "default"; // "default" | "none"
   const hud = el("div", hudMode === "always" ? "we-hud is-pinned" : "we-hud is-idle");
@@ -276,10 +293,12 @@ export async function createPlayer(target, options = {}) {
   menuPill.type = "button";
   const ffPill = el("button", "we-pill");
   ffPill.type = "button";
+  ffPill.hidden = !allow.fastForward;
   const mutePill = el("button", "we-pill");
   mutePill.type = "button";
   const fullPill = el("button", "we-pill");
   fullPill.type = "button";
+  fullPill.hidden = !allow.fullscreen;
   hudLeft.append(menuPill);
   hudRight.append(ffPill, mutePill, fullPill);
   hud.append(hudLeft, hudRight);
@@ -368,7 +387,7 @@ export async function createPlayer(target, options = {}) {
   let gpuFormats = [];
   let audioCtx = null;
   let audioPlayer = null;
-  let audioMuted = false;
+  let audioMuted = Boolean(options.muted);
   let activeSoundRate = 48000;
   let running = false;
   let paused = false;
@@ -467,6 +486,8 @@ export async function createPlayer(target, options = {}) {
     },
   });
   if (options.touch) touchOverlay.setMode(options.touch);
+  if (options.touchOpacity !== undefined) touchOverlay.setOpacity(options.touchOpacity);
+  if (options.touchScale !== undefined) touchOverlay.setScale(options.touchScale);
 
   function updateHudLabels() {
     hud.hidden = !running || hudMode === "hidden";
@@ -497,10 +518,11 @@ export async function createPlayer(target, options = {}) {
     coverHint.hidden = !meta.multiFile;
     coverHint.textContent = i18n.t("cover.multiFileHint");
     coverProgressWrap.hidden = true;
+    const hasFixedGame = Boolean(options.game || options.files);
     openBtn.textContent = meta.multiFile ? i18n.t("cover.openFiles") : i18n.t("cover.openGame");
-    openBtn.hidden = Boolean(options.game || options.files);
+    openBtn.hidden = hasFixedGame || !allow.openGame;
     startBtn.textContent = i18n.t("cover.play");
-    startBtn.hidden = !Boolean(options.game || options.files);
+    startBtn.hidden = !hasFixedGame;
   }
 
   function showLoading(message, progress = 0.25) {
@@ -696,17 +718,17 @@ export async function createPlayer(target, options = {}) {
         }
 
         // Restore persisted per-core settings & control bindings
-        const savedPrefs = await storage.loadPrefs(`core:${coreId}`);
+        const savedPrefs = persistPrefs ? await storage.loadPrefs(`core:${coreId}`) : {};
         coreSettings = { ...(savedPrefs.settings || {}), ...(options.settings || {}) };
         keyMap = { ...buildDefaultKeyMap(coreHello.buttons), ...(savedPrefs.keyMap || {}), ...(options.keyMap || {}) };
         padMap = { ...buildDefaultPadMap(coreHello.buttons), ...(savedPrefs.padMap || {}) };
         touchOverlay.configure(coreHello.buttons, coreMeta(coreId).touchProfile);
         if (savedPrefs.touchMode && !options.touch) touchOverlay.setMode(savedPrefs.touchMode);
-        if (savedPrefs.touchOpacity) touchOverlay.setOpacity(savedPrefs.touchOpacity);
-        if (savedPrefs.touchScale) touchOverlay.setScale(savedPrefs.touchScale);
+        if (savedPrefs.touchOpacity && options.touchOpacity === undefined) touchOverlay.setOpacity(savedPrefs.touchOpacity);
+        if (savedPrefs.touchScale && options.touchScale === undefined) touchOverlay.setScale(savedPrefs.touchScale);
         if (savedPrefs.aspect && !options.aspect) aspectMode = savedPrefs.aspect;
-        if (savedPrefs.integerScale !== undefined) integerScale = Boolean(savedPrefs.integerScale);
-        if (savedPrefs.smoothScaling !== undefined) smoothScaling = Boolean(savedPrefs.smoothScaling);
+        if (savedPrefs.integerScale !== undefined && options.integerScale === undefined) integerScale = Boolean(savedPrefs.integerScale);
+        if (savedPrefs.smoothScaling !== undefined && options.smoothScaling === undefined) smoothScaling = Boolean(savedPrefs.smoothScaling);
         if (savedPrefs.language && !options.language) {
           await i18n.setLocale(savedPrefs.language);
         }
@@ -1076,6 +1098,7 @@ export async function createPlayer(target, options = {}) {
   }
 
   async function persistCorePrefs() {
+    if (!persistPrefs) return;
     await storage.savePrefs(`core:${coreId}`, {
       settings: coreSettings,
       keyMap,
@@ -1088,9 +1111,47 @@ export async function createPlayer(target, options = {}) {
     }).catch(() => {});
   }
 
+  function closeGame() {
+    const closedGame = currentGameName;
+    running = false;
+    paused = false;
+    fastForward = false;
+    menuOpen = false;
+    listeningKeyForButton = null;
+    heldKeys.clear();
+    touchOverlay.reset();
+    navRepeater.reset();
+    audioPlayer?.clear();
+    try {
+      worker?.postMessage({ type: "stop" });
+    } catch {
+      // ignore stop errors
+    }
+    ctx2d.clearRect(0, 0, canvas2d.width, canvas2d.height);
+    canvasGpu.hidden = true;
+    canvas2d.hidden = false;
+    gpuActive = false;
+    menuOverlay.hidden = true;
+    banner.hidden = true;
+    currentGameName = "";
+    currentGameKey = "";
+    lastStats = { fps: 0, stepMs: 0, memoryBytes: 0 };
+    updateHudLabels();
+    updateCoverIdle();
+    emitEvent("close", { coreId, game: closedGame });
+  }
+
   // ---- Menu Rendering & 4-Way Gamepad/Keyboard Focus ----
 
-  const MENU_TABS = ["quick", "states", "saves", "settings", "display", "controls", "about"];
+  const MENU_TABS = [
+    "quick",
+    allow.saveStates ? "states" : null,
+    allow.batterySaves ? "saves" : null,
+    allow.coreSettings ? "settings" : null,
+    allow.displaySettings ? "display" : null,
+    allow.controls ? "controls" : null,
+    allow.about ? "about" : null,
+  ].filter(Boolean);
 
   function getFocusableItems() {
     return Array.from(
@@ -1190,38 +1251,50 @@ export async function createPlayer(target, options = {}) {
     focusedIndex = 0;
 
     if (activeTab === "quick") {
-      const addAction = (label, primary, onClick) => {
-        const b = el("button", `we-btn ${primary ? "we-btn-primary" : ""}`, label);
+      const addAction = (label, variant, onClick) => {
+        const cls = variant === "primary" ? "we-btn we-btn-primary" : variant === "danger" ? "we-btn we-btn-danger" : "we-btn";
+        const b = el("button", cls, label);
         b.type = "button";
         b.addEventListener("click", onClick);
         menuBody.appendChild(b);
       };
-      addAction(i18n.t("menu.resume"), true, () => setMenuOpen(false));
-      addAction(i18n.t("menu.reset"), false, () => {
-        worker?.postMessage({ type: "reset", hard: false });
-        setMenuOpen(false);
-      });
-      addAction(i18n.t("menu.hardReset"), false, () => {
-        worker?.postMessage({ type: "reset", hard: true });
-        setMenuOpen(false);
-      });
-      addAction(i18n.t("menu.screenshot"), false, async () => {
-        const url = await captureThumbnailDataUrl();
-        if (url) {
-          const resp = await fetch(url);
-          downloadBlob(await resp.blob(), `${currentGameName || coreId}-shot.jpg`, "image/jpeg");
-          showToast(i18n.t("toast.screenshotSaved"));
-        }
-      });
-      if (coreMeta(coreId).multiFile || coreReadsFiles) {
-        addAction(i18n.t("menu.swapDisc"), false, () => discInput.click());
+      addAction(i18n.t("menu.resume"), "primary", () => setMenuOpen(false));
+      if (allow.reset) {
+        addAction(i18n.t("menu.reset"), "", () => {
+          audioPlayer?.clear();
+          worker?.postMessage({ type: "reset", hard: false });
+          setMenuOpen(false);
+        });
+        addAction(i18n.t("menu.hardReset"), "", () => {
+          audioPlayer?.clear();
+          worker?.postMessage({ type: "reset", hard: true });
+          setMenuOpen(false);
+        });
       }
-      addAction(i18n.t("menu.openAnother"), false, () => fileInput.click());
+      if (allow.screenshot) {
+        addAction(i18n.t("menu.screenshot"), "", async () => {
+          const url = await captureThumbnailDataUrl();
+          if (url) {
+            const resp = await fetch(url);
+            downloadBlob(await resp.blob(), `${currentGameName || coreId}-shot.jpg`, "image/jpeg");
+            showToast(i18n.t("toast.screenshotSaved"));
+          }
+        });
+      }
+      if (allow.discSwap && (coreMeta(coreId).multiFile || coreReadsFiles)) {
+        addAction(i18n.t("menu.swapDisc"), "", () => discInput.click());
+      }
+      if (allow.openGame) {
+        addAction(i18n.t("menu.openAnother"), "", () => fileInput.click());
+      }
+      if (allow.closeGame) {
+        addAction(i18n.t("menu.closeGame"), "danger", () => closeGame());
+      }
     } else if (activeTab === "states") {
       const existing = await storage.listStates(currentGameKey).catch(() => []);
       const bySlot = new Map(existing.map((s) => [s.slot, s]));
       const grid = el("div", "we-slot-grid");
-      for (let slot = 0; slot < STATE_SLOTS; slot++) {
+      for (let slot = 0; slot < saveSlotCount; slot++) {
         const rec = bySlot.get(slot);
         const card = el("div", "we-slot");
         card.appendChild(el("strong", "", i18n.t("states.slot", { slot: slot + 1 })));
@@ -1801,6 +1874,7 @@ export async function createPlayer(target, options = {}) {
 
   // Drag and drop single or multiple files directly onto the player
   shell.addEventListener("dragover", (ev) => {
+    if (!allow.openGame) return;
     ev.preventDefault();
     cover.classList.add("is-dragover");
   });
@@ -1808,6 +1882,7 @@ export async function createPlayer(target, options = {}) {
     cover.classList.remove("is-dragover");
   });
   shell.addEventListener("drop", (ev) => {
+    if (!allow.openGame) return;
     ev.preventDefault();
     cover.classList.remove("is-dragover");
     const files = Array.from(ev.dataTransfer?.files || []);
@@ -2015,6 +2090,7 @@ export async function createPlayer(target, options = {}) {
       worker.postMessage({ type: "import_save", bytes: copy.buffer }, [copy.buffer]);
     },
     loadGame,
+    closeGame,
     openMenu: () => setMenuOpen(true),
     closeMenu: () => setMenuOpen(false),
     toggleMenu: () => setMenuOpen(!menuOpen),
@@ -2092,6 +2168,28 @@ export class EmuforgePlayerElement extends (typeof HTMLElement !== "undefined" ?
       }
     }
 
+    const boolFlag = (noAttr, allowAttr) => {
+      if (this.hasAttribute(noAttr)) return false;
+      const raw = this.getAttribute(allowAttr);
+      if (raw === null) return undefined;
+      return raw !== "false" && raw !== "0";
+    };
+    const parseJsonAttr = (name) => {
+      const raw = this.getAttribute(name);
+      if (!raw) return undefined;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return undefined;
+      }
+    };
+    const numAttr = (name) => {
+      const raw = this.getAttribute(name);
+      if (raw === null || raw === "") return undefined;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : undefined;
+    };
+
     const opts = {
       core: this.getAttribute("core") || "nes",
       game: this.getAttribute("src") || null,
@@ -2103,11 +2201,34 @@ export class EmuforgePlayerElement extends (typeof HTMLElement !== "undefined" ?
       channel: this.getAttribute("channel") || "stable",
       language: this.getAttribute("language") || "auto",
       touch: this.getAttribute("touch") || "auto",
+      touchOpacity: numAttr("touch-opacity"),
+      touchScale: numAttr("touch-scale"),
       hud: this.hasAttribute("no-hud") ? "hidden" : (this.getAttribute("hud") || "auto"),
       menu: this.hasAttribute("no-menu") ? "none" : (this.getAttribute("menu") || "default"),
       aspect: this.getAttribute("aspect") || "console",
+      integerScale: this.hasAttribute("integer-scale") ? true : undefined,
+      smoothScaling: this.hasAttribute("smooth-scaling") ? true : undefined,
       showStats: this.hasAttribute("stats"),
+      volume: numAttr("volume"),
+      muted: this.hasAttribute("muted"),
       autostart: this.hasAttribute("autostart"),
+      saveSlots: numAttr("save-slots"),
+      persistPrefs: this.hasAttribute("no-persist-prefs") ? false : undefined,
+      settings: parseJsonAttr("settings"),
+      keyMap: parseJsonAttr("key-map"),
+      allowCloseGame: boolFlag("no-close", "allow-close"),
+      allowOpenGame: boolFlag("no-open", "allow-open"),
+      allowSaveStates: boolFlag("no-save-states", "allow-save-states"),
+      allowBatterySaves: boolFlag("no-saves", "allow-saves"),
+      allowCoreSettings: boolFlag("no-core-settings", "allow-core-settings"),
+      allowDisplaySettings: boolFlag("no-display-settings", "allow-display-settings"),
+      allowControls: boolFlag("no-controls", "allow-controls"),
+      allowFastForward: boolFlag("no-fast-forward", "allow-fast-forward"),
+      allowFullscreen: boolFlag("no-fullscreen", "allow-fullscreen"),
+      allowScreenshot: boolFlag("no-screenshot", "allow-screenshot"),
+      allowReset: boolFlag("no-reset", "allow-reset"),
+      allowDiscSwap: boolFlag("no-disc-swap", "allow-disc-swap"),
+      allowAbout: boolFlag("no-about", "allow-about"),
       gameId: this.getAttribute("game-id") || undefined,
       gameName: this.getAttribute("game-name") || undefined,
       storageNamespace: this.getAttribute("storage-namespace") || "default",

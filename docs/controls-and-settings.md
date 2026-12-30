@@ -22,27 +22,40 @@ Opening the menu pauses emulation automatically and restores focus cleanly when 
 - **Gamepad**: D-Pad or left stick navigates items and adjusts sliders/choices, South button (`A` /
   Cross) confirms, East button (`B` / Circle) closes, `L1` / `R1` switch menu tabs.
 
-## Menu sections
+## Menu sections and embedder customization
 
-- **Quick Actions**: Resume, Reset, Power Cycle, Screenshot, Swap Disc (on disc systems), and Open
-  Another Game.
-- **Save States**: 6 slots per game with live preview thumbnails, one-click Save/Load/Delete, and
-  file Export/Import (`.state`).
-- **Battery Saves**: automatic background persistence to browser storage (plus Save Now, Export
-  `.sav`, and Import `.sav`). PlayStation and Dreamcast memory cards are persisted automatically
-  alongside battery RAM.
-- **Core Settings**: generated dynamically from the core's `emuforge_hello` settings schema and
-  grouped into **Video**, **Audio**, **Enhancements**, **Input**, and **System**. Changes apply
-  immediately when the core supports live updates, or show an **Applies after reset** badge when a
-  reset is required.
-- **Display & Audio**: Aspect ratio (`Console default`, `4:3`, `16:9`, `Stretch`), integer scaling,
-  smooth scaling, performance overlay (`FPS` and active `WebGPU`/`WebGL2`/`2D` backend), volume,
-  and UI language selector across all 16 emuforge languages.
-- **Controls**: live gamepad connection status, virtual touch controls mode (`Auto`, `Always on`,
+Every section and action in the built-in menu can be configured, pre-set with defaults, or disabled
+by the host site. See [JavaScript and HTML API](api.md#customizing-menu-features-and-defaults) for
+the full option reference, or [Replacing or customizing the menu](custom-menu.md) to supply your own
+UI.
+
+- **Quick Actions**: Resume, Reset & Power Cycle (`allowReset` / `no-reset`), Screenshot
+  (`allowScreenshot` / `no-screenshot`), Swap Disc (`allowDiscSwap` / `no-disc-swap`), Open Another
+  Game (`allowOpenGame` / `no-open`), and Quit Game (`allowCloseGame` / `no-close`, which stops the
+  running session, flushes saves, and returns the player to the default load-game screen).
+- **Save States** (`allowSaveStates` / `no-save-states`, slot count via `saveSlots` / `save-slots`):
+  configurable slots per game (default 6) with live preview thumbnails, Save/Load/Delete, and file
+  Export/Import (`.state`).
+- **Battery Saves** (`allowBatterySaves` / `no-saves`): automatic background persistence to browser
+  storage (plus Save Now, Export `.sav`, and Import `.sav`). PlayStation and Dreamcast memory cards
+  are persisted automatically alongside battery RAM.
+- **Core Settings** (`allowCoreSettings` / `no-core-settings`, defaults via `settings`): generated
+  dynamically from the core's `emuforge_hello` settings schema and localized automatically across
+  all 16 languages from `frontend`'s catalog. Grouped into **Video**, **Audio**, **Enhancements**,
+  **Input**, and **System**, showing an **Applies after reset** badge when a reset is required.
+- **Display & Audio** (`allowDisplaySettings` / `no-display-settings`, defaults via `aspect`,
+  `integerScale`, `smoothScaling`, `showStats`, `volume`, `muted`, `language`): aspect ratio,
+  integer/smooth scaling, performance overlay (`FPS` and active `WebGPU`/`WebGL2`/`2D` backend),
+  volume, and UI language selector across all 16 emuforge languages.
+- **Controls** (`allowControls` / `no-controls`, defaults via `touch`, `touchOpacity`, `touchScale`,
+  `keyMap`): live gamepad connection status, virtual touch controls mode (`Auto`, `Always on`,
   `Off`), opacity and scale sliders, interactive per-button keyboard remapping, and reset to
   defaults.
-- **About**: core ID, version/commit, active renderer, channel, license, and confirmation that no
-  BIOS files are required.
+- **About** (`allowAbout` / `no-about`): core ID, version/commit, active renderer, channel,
+  license, and confirmation that no BIOS files are required.
+
+To keep an embedded kiosk or showcase stateless across page reloads, pass `persistPrefs: false`
+(`no-persist-prefs`) so user menu tweaks stay active only for the current session.
 
 ## Virtual multi-touch controls and direct pointer input
 

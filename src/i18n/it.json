@@ -41,7 +41,8 @@
       "controls": "Controlli",
       "about": "Info"
     },
-    "navHint": "Naviga: Frecce / D-Pad | Conferma: Invio / A | Indietro: Esc / B | Schede: L1 / R1"
+    "navHint": "Naviga: Frecce / D-Pad | Conferma: Invio / A | Indietro: Esc / B | Schede: L1 / R1",
+    "closeGame": "Esci dal gioco"
   },
   "categories": {
     "video": "Video",

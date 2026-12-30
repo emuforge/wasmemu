@@ -41,7 +41,8 @@
       "controls": "Điều khiển",
       "about": "Giới thiệu"
     },
-    "navHint": "Điều hướng: Mũi tên / D-Pad | Xác nhận: Enter / A | Quay lại: Esc / B | Tab: L1 / R1"
+    "navHint": "Điều hướng: Mũi tên / D-Pad | Xác nhận: Enter / A | Quay lại: Esc / B | Tab: L1 / R1",
+    "closeGame": "Thoát trò chơi"
   },
   "categories": {
     "video": "Hình ảnh",

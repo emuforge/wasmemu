@@ -41,7 +41,8 @@
       "controls": "操作設定",
       "about": "情報"
     },
-    "navHint": "移動: 矢印 / 十字キー | 決定: Enter / A | 戻る: Esc / B | タブ: L1 / R1"
+    "navHint": "移動: 矢印 / 十字キー | 決定: Enter / A | 戻る: Esc / B | タブ: L1 / R1",
+    "closeGame": "ゲームを終了"
   },
   "categories": {
     "video": "ビデオ",

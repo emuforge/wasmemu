@@ -41,7 +41,8 @@
       "controls": "Steuerung",
       "about": "Über"
     },
-    "navHint": "Navigation: Pfeile / Steuerkreuz | Bestätigen: Enter / A | Zurück: Esc / B | Tabs: L1 / R1"
+    "navHint": "Navigation: Pfeile / Steuerkreuz | Bestätigen: Enter / A | Zurück: Esc / B | Tabs: L1 / R1",
+    "closeGame": "Spiel beenden"
   },
   "categories": {
     "video": "Video",

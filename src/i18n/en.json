@@ -41,7 +41,8 @@
       "controls": "Controls",
       "about": "About"
     },
-    "navHint": "Navigate: Arrows / D-Pad | Confirm: Enter / A | Back: Esc / B | Tabs: L1 / R1"
+    "navHint": "Navigate: Arrows / D-Pad | Confirm: Enter / A | Back: Esc / B | Tabs: L1 / R1",
+    "closeGame": "Quit Game"
   },
   "categories": {
     "video": "Video",

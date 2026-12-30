@@ -41,7 +41,8 @@
       "controls": "按键设置",
       "about": "关于"
     },
-    "navHint": "导航: 方向键 / 十字键 | 确认: Enter / A | 返回: Esc / B | 标签页: L1 / R1"
+    "navHint": "导航: 方向键 / 十字键 | 确认: Enter / A | 返回: Esc / B | 标签页: L1 / R1",
+    "closeGame": "退出游戏"
   },
   "categories": {
     "video": "视频",

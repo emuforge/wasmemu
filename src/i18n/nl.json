@@ -41,7 +41,8 @@
       "controls": "Bediening",
       "about": "Over"
     },
-    "navHint": "Navigeren: Pijltjes / D-pad | Bevestigen: Enter / A | Terug: Esc / B | Tabbladen: L1 / R1"
+    "navHint": "Navigeren: Pijltjes / D-pad | Bevestigen: Enter / A | Terug: Esc / B | Tabbladen: L1 / R1",
+    "closeGame": "Spel afsluiten"
   },
   "categories": {
     "video": "Video",

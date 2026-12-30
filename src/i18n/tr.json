@@ -41,7 +41,8 @@
       "controls": "Kontroller",
       "about": "Hakkında"
     },
-    "navHint": "Gezin: Oklar / Yön tuşları | Onayla: Enter / A | Geri: Esc / B | Sekmeler: L1 / R1"
+    "navHint": "Gezin: Oklar / Yön tuşları | Onayla: Enter / A | Geri: Esc / B | Sekmeler: L1 / R1",
+    "closeGame": "Oyundan Çık"
   },
   "categories": {
     "video": "Görüntü",

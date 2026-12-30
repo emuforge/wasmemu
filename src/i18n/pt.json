@@ -41,7 +41,8 @@
       "controls": "Controles",
       "about": "Sobre"
     },
-    "navHint": "Navegar: Setas / Direcional | Confirmar: Enter / A | Voltar: Esc / B | Abas: L1 / R1"
+    "navHint": "Navegar: Setas / Direcional | Confirmar: Enter / A | Voltar: Esc / B | Abas: L1 / R1",
+    "closeGame": "Sair do jogo"
   },
   "categories": {
     "video": "Vídeo",

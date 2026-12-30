@@ -66,6 +66,7 @@ const SHARED_MAPPINGS = [
   ["hud.fastForward", "game_menu.fast_forward"],
   ["menu.resume", "game_menu.resume"],
   ["menu.close", "common.close"],
+  ["menu.closeGame", "game_menu.quit_game"],
   ["menu.reset", "common.reset"],
   ["menu.hardReset", "game_menu.power_cycle"],
   ["menu.swapDisc", "game_menu.swap_disc"],

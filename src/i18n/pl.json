@@ -41,7 +41,8 @@
       "controls": "Sterowanie",
       "about": "Informacje"
     },
-    "navHint": "Nawigacja: Strzałki / Krzyżak | Zatwierdź: Enter / A | Wstecz: Esc / B | Karty: L1 / R1"
+    "navHint": "Nawigacja: Strzałki / Krzyżak | Zatwierdź: Enter / A | Wstecz: Esc / B | Karty: L1 / R1",
+    "closeGame": "Wyjdź z gry"
   },
   "categories": {
     "video": "Wideo",

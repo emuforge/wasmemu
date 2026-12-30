@@ -41,7 +41,8 @@
       "controls": "Commandes",
       "about": "À propos"
     },
-    "navHint": "Naviguer : Flèches / Croix | Valider : Entrée / A | Retour : Échap / B | Onglets : L1 / R1"
+    "navHint": "Naviguer : Flèches / Croix | Valider : Entrée / A | Retour : Échap / B | Onglets : L1 / R1",
+    "closeGame": "Quitter le jeu"
   },
   "categories": {
     "video": "Vidéo",

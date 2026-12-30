@@ -41,7 +41,8 @@
       "controls": "Styring",
       "about": "Om"
     },
-    "navHint": "Naviger: Pile / D-pad | Bekræft: Enter / A | Tilbage: Esc / B | Faner: L1 / R1"
+    "navHint": "Naviger: Pile / D-pad | Bekræft: Enter / A | Tilbage: Esc / B | Faner: L1 / R1",
+    "closeGame": "Afslut spil"
   },
   "categories": {
     "video": "Video",

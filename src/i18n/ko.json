@@ -41,7 +41,8 @@
       "controls": "조작",
       "about": "정보"
     },
-    "navHint": "이동: 방향키 / D-패드 | 확인: Enter / A | 뒤로: Esc / B | 탭: L1 / R1"
+    "navHint": "이동: 방향키 / D-패드 | 확인: Enter / A | 뒤로: Esc / B | 탭: L1 / R1",
+    "closeGame": "게임 종료"
   },
   "categories": {
     "video": "비디오",

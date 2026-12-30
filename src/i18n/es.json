@@ -41,7 +41,8 @@
       "controls": "Controles",
       "about": "Acerca de"
     },
-    "navHint": "Navegar: Flechas / Cruceta | Confirmar: Enter / A | Atrás: Esc / B | Pestañas: L1 / R1"
+    "navHint": "Navegar: Flechas / Cruceta | Confirmar: Enter / A | Atrás: Esc / B | Pestañas: L1 / R1",
+    "closeGame": "Salir del juego"
   },
   "categories": {
     "video": "Vídeo",

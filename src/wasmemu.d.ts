@@ -64,6 +64,8 @@ export interface PlayerOptions {
   language?: string;
   /** Virtual touch controls mode (`"auto"`, `"on"`, `"off"`). */
   touch?: "auto" | "on" | "off";
+  touchOpacity?: number;
+  touchScale?: number;
   /** Floating top HUD bar mode (`"auto"` hides when idle, `"always"`, or `"hidden"`). */
   hud?: "auto" | "always" | "hidden";
   /** Built-in pause menu mode (`"default"` or `"none"` to render your own custom UI). */
@@ -74,7 +76,26 @@ export interface PlayerOptions {
   smoothScaling?: boolean;
   showStats?: boolean;
   volume?: number;
+  muted?: boolean;
   autostart?: boolean;
+  /** Number of save-state slots exposed in the UI (`1..10`, default `6`). */
+  saveSlots?: number;
+  /** Whether user menu changes persist to IndexedDB across reloads (default `true`). */
+  persistPrefs?: boolean;
+  /** Feature flags allowing embedders to hide or lock individual menu tabs and actions. */
+  allowCloseGame?: boolean;
+  allowOpenGame?: boolean;
+  allowSaveStates?: boolean;
+  allowBatterySaves?: boolean;
+  allowCoreSettings?: boolean;
+  allowDisplaySettings?: boolean;
+  allowControls?: boolean;
+  allowFastForward?: boolean;
+  allowFullscreen?: boolean;
+  allowScreenshot?: boolean;
+  allowReset?: boolean;
+  allowDiscSwap?: boolean;
+  allowAbout?: boolean;
   gameId?: string;
   gameName?: string;
   gpuBackend?: "auto" | "webgpu" | "webgl2";
@@ -84,6 +105,7 @@ export interface PlayerOptions {
   storageNamespace?: string;
   onCoreLoaded?: (detail: { coreId: string; hello: CoreHello }) => void;
   onReady?: (detail: { coreId: string; game: string; hello: CoreHello; backend: string; fps: number; soundRate: number }) => void;
+  onClose?: (detail: { coreId: string; game: string }) => void;
   onSave?: (detail: { kind: "battery" | "card" | "state"; gameKey: string; bytes: Uint8Array; slot?: number; port?: number }) => void;
   onError?: (detail: { message: string }) => void;
   onMenuToggle?: (detail: { open: boolean; coreId: string; hello: CoreHello | null; settings: Record<string, unknown>; backend: string; stats: { fps: number; stepMs: number; memoryBytes: number } }) => void;
@@ -129,6 +151,8 @@ export interface PlayerHandle {
   exportSave(): void;
   importSave(bytes: Uint8Array | ArrayBuffer): void;
   loadGame(gameOrFiles: string | File | Blob | Uint8Array | ArrayBuffer | GameFileEntry[], options?: { core?: string; files?: GameFileEntry[] }): Promise<void>;
+  /** Stops the active game, flushes battery saves, and returns the player to the cover/load screen. */
+  closeGame(): void;
   openMenu(): void;
   closeMenu(): void;
   toggleMenu(): void;
