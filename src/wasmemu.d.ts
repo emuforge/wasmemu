@@ -64,6 +64,10 @@ export interface PlayerOptions {
   language?: string;
   /** Virtual touch controls mode (`"auto"`, `"on"`, `"off"`). */
   touch?: "auto" | "on" | "off";
+  /** Floating top HUD bar mode (`"auto"` hides when idle, `"always"`, or `"hidden"`). */
+  hud?: "auto" | "always" | "hidden";
+  /** Built-in pause menu mode (`"default"` or `"none"` to render your own custom UI). */
+  menu?: "default" | "none";
   /** Display aspect ratio mode. */
   aspect?: "console" | "4:3" | "16:9" | "stretch";
   integerScale?: boolean;
@@ -79,17 +83,51 @@ export interface PlayerOptions {
   storage?: StorageAdapter;
   storageNamespace?: string;
   onCoreLoaded?: (detail: { coreId: string; hello: CoreHello }) => void;
-  onReady?: (detail: { coreId: string; game: string; hello: CoreHello; backend: string; fps: number }) => void;
+  onReady?: (detail: { coreId: string; game: string; hello: CoreHello; backend: string; fps: number; soundRate: number }) => void;
   onSave?: (detail: { kind: "battery" | "card" | "state"; gameKey: string; bytes: Uint8Array; slot?: number; port?: number }) => void;
   onError?: (detail: { message: string }) => void;
-  onMenuOpen?: (detail: { tab: string }) => void;
-  onMenuClose?: (detail: { tab: string }) => void;
+  onMenuToggle?: (detail: { open: boolean; coreId: string; hello: CoreHello | null; settings: Record<string, unknown>; backend: string; stats: { fps: number; stepMs: number; memoryBytes: number } }) => void;
+  onMenuOpen?: (detail: { tab: string; custom: boolean }) => void;
+  onMenuClose?: (detail: { tab: string; custom: boolean }) => void;
 }
 
 export interface PlayerHandle {
   readonly coreId: string;
   readonly running: boolean;
   readonly menuOpen: boolean;
+  getHello(): CoreHello | null;
+  getSettings(): Record<string, boolean | string | number>;
+  resetSettings(): void;
+  getDisplay(): {
+    aspect: string;
+    integerScale: boolean;
+    smoothScaling: boolean;
+    showStats: boolean;
+    volume: number;
+    muted: boolean;
+    fastForward: boolean;
+    fullscreen: boolean;
+  };
+  setDisplay(next: {
+    aspect?: "console" | "4:3" | "16:9" | "stretch";
+    integerScale?: boolean;
+    smoothScaling?: boolean;
+    showStats?: boolean;
+    volume?: number;
+    muted?: boolean;
+    fastForward?: boolean;
+  }): void;
+  getTouch(): { mode: "auto" | "on" | "off" };
+  setTouch(next: { mode?: "auto" | "on" | "off"; opacity?: number; scale?: number }): void;
+  getKeyMap(): Record<number, string>;
+  setKeyMap(next: Record<number, string>): void;
+  setFullscreen(on: boolean): Promise<void> | undefined;
+  screenshot(): Promise<string | null>;
+  swapDisc(files: GameFileEntry | GameFileEntry[]): Promise<void>;
+  listStates(): Promise<StateSlotSummary[]>;
+  deleteState(slot: number): Promise<void>;
+  exportSave(): void;
+  importSave(bytes: Uint8Array | ArrayBuffer): void;
   loadGame(gameOrFiles: string | File | Blob | Uint8Array | ArrayBuffer | GameFileEntry[], options?: { core?: string; files?: GameFileEntry[] }): Promise<void>;
   openMenu(): void;
   closeMenu(): void;

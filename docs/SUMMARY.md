@@ -6,6 +6,7 @@
 - [Multi-file discs and companion files](multi-file.md)
 - [Stable and nightly channels](channels.md)
 - [Controls and in-game settings](controls-and-settings.md)
+- [Replacing or customizing the menu](custom-menu.md)
 - [Self-hosting and bundling](self-hosting.md)
 
 # Reference

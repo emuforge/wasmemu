@@ -265,24 +265,29 @@ export async function createPlayer(target, options = {}) {
   canvasGpu.hidden = true;
   stage.appendChild(canvasGpu);
 
-  // Top auto-hiding HUD bar
-  const hud = el("div", "we-hud is-idle");
+  // Top auto-hiding HUD bar (hidden until a game is running, fades completely when idle)
+  const hudMode = options.hud || "auto"; // "auto" | "always" | "hidden"
+  const menuMode = options.menu || "default"; // "default" | "none"
+  const hud = el("div", hudMode === "always" ? "we-hud is-pinned" : "we-hud is-idle");
+  hud.hidden = true;
   const hudLeft = el("div", "we-hud-group");
   const hudRight = el("div", "we-hud-group");
   const menuPill = el("button", "we-pill");
   menuPill.type = "button";
-  const statsBadge = el("span", "we-stats-badge");
-  statsBadge.hidden = !options.showStats;
   const ffPill = el("button", "we-pill");
   ffPill.type = "button";
   const mutePill = el("button", "we-pill");
   mutePill.type = "button";
   const fullPill = el("button", "we-pill");
   fullPill.type = "button";
-  hudLeft.append(menuPill, statsBadge);
+  hudLeft.append(menuPill);
   hudRight.append(ffPill, mutePill, fullPill);
   hud.append(hudLeft, hudRight);
   stage.appendChild(hud);
+
+  const statsBadge = el("span", "we-stats-badge");
+  statsBadge.hidden = true;
+  stage.appendChild(statsBadge);
 
   // Cover / dropzone / loading screen
   const cover = el("div", "we-cover");
@@ -364,6 +369,7 @@ export async function createPlayer(target, options = {}) {
   let audioCtx = null;
   let audioPlayer = null;
   let audioMuted = false;
+  let activeSoundRate = 48000;
   let running = false;
   let paused = false;
   let fastForward = false;
@@ -430,12 +436,25 @@ export async function createPlayer(target, options = {}) {
     }, duration);
   }
 
+  function hideHudNow() {
+    if (hudIdleTimer) {
+      clearTimeout(hudIdleTimer);
+      hudIdleTimer = null;
+    }
+    if (hudMode === "auto" && !menuOpen) {
+      hud.classList.add("is-idle");
+    }
+  }
+
   function pingHud() {
+    if (hudMode === "hidden" || !running) return;
     hud.classList.remove("is-idle");
     if (hudIdleTimer) clearTimeout(hudIdleTimer);
-    hudIdleTimer = setTimeout(() => {
-      if (!menuOpen) hud.classList.add("is-idle");
-    }, 2400);
+    if (hudMode === "auto") {
+      hudIdleTimer = setTimeout(() => {
+        if (!menuOpen) hud.classList.add("is-idle");
+      }, 1800);
+    }
   }
 
   const touchOverlay = createTouchOverlay({
@@ -450,6 +469,8 @@ export async function createPlayer(target, options = {}) {
   if (options.touch) touchOverlay.setMode(options.touch);
 
   function updateHudLabels() {
+    hud.hidden = !running || hudMode === "hidden";
+    hud.classList.toggle("is-pinned", hudMode === "always" || menuOpen);
     menuPill.textContent = i18n.t("hud.menu");
     ffPill.textContent = i18n.t("hud.fastForward");
     ffPill.classList.toggle("is-active", fastForward);
@@ -547,25 +568,42 @@ export async function createPlayer(target, options = {}) {
     : null;
   resizeObserver?.observe(stage);
 
-  async function ensureAudio() {
-    if (audioPlayer) {
-      if (audioCtx && audioCtx.state === "suspended") {
-        try {
-          await audioCtx.resume();
-        } catch {
-          // wait for gesture
+  async function ensureAudio(desiredRate = activeSoundRate) {
+    const targetRate = Math.round(desiredRate || 48000);
+    if (audioPlayer && audioCtx) {
+      if (Math.abs(audioCtx.sampleRate - targetRate) > 100 && targetRate >= 8000 && targetRate <= 96000) {
+        audioPlayer.close();
+        audioPlayer = null;
+        await audioCtx.close().catch(() => {});
+        audioCtx = null;
+      } else {
+        if (audioCtx.state === "suspended") {
+          try {
+            await audioCtx.resume();
+          } catch {
+            // wait for gesture
+          }
         }
+        if (audioCtx.state === "running") {
+          banner.hidden = true;
+        }
+        return;
       }
-      if (audioCtx && audioCtx.state === "running") {
-        banner.hidden = true;
-      }
-      return;
     }
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     try {
-      audioCtx = new Ctx({ latencyHint: "interactive" });
-      audioPlayer = await createAudioPlayer(audioCtx, { volume: audioMuted ? 0 : volume });
+      try {
+        audioCtx = new Ctx({ sampleRate: targetRate, latencyHint: "interactive" });
+      } catch {
+        audioCtx = new Ctx({ latencyHint: "interactive" });
+      }
+      audioPlayer = await createAudioPlayer(audioCtx, {
+        volume: audioMuted ? 0 : volume,
+        targetMs: 75,
+        primeMs: 40,
+        maxRateAdjust: 0.015,
+      });
       if (audioCtx.state === "suspended") {
         banner.textContent = i18n.t("cover.audioUnlock");
         banner.hidden = false;
@@ -576,7 +614,8 @@ export async function createPlayer(target, options = {}) {
   }
 
   async function unlockAudioFromGesture() {
-    await ensureAudio();
+    if (!running && !audioCtx) return;
+    await ensureAudio(activeSoundRate);
     if (audioCtx && audioCtx.state === "suspended") {
       try {
         await audioCtx.resume();
@@ -680,6 +719,7 @@ export async function createPlayer(target, options = {}) {
       } else if (msg.type === "ready") {
         running = true;
         paused = false;
+        activeSoundRate = msg.soundRate > 0 ? msg.soundRate : 48000;
         gpuActive = Boolean(msg.gpuPacketMode && gpuPresenter);
         canvasGpu.hidden = !gpuActive;
         canvas2d.hidden = gpuActive;
@@ -691,8 +731,9 @@ export async function createPlayer(target, options = {}) {
         }
         layoutCanvases();
         updateHudLabels();
+        hideHudNow();
         shell.focus({ preventScroll: true });
-        await ensureAudio();
+        await ensureAudio(activeSoundRate);
         startInputLoop();
         emitEvent("ready", {
           coreId,
@@ -700,6 +741,7 @@ export async function createPlayer(target, options = {}) {
           hello: coreHello,
           backend: gpuActive && gpuPresenter ? gpuPresenter.backend : "2d",
           fps: msg.fps,
+          soundRate: activeSoundRate,
         });
       } else if (msg.type === "frame") {
         if (gpuActive) {
@@ -707,7 +749,8 @@ export async function createPlayer(target, options = {}) {
           canvasGpu.hidden = true;
           canvas2d.hidden = false;
         }
-        const { width, height, aspect, rgba, pcm } = msg;
+        const { width, height, aspect, rgba, pcm, soundRate } = msg;
+        if (soundRate > 0) activeSoundRate = soundRate;
         if (canvas2d.width !== width || canvas2d.height !== height) {
           canvas2d.width = width;
           canvas2d.height = height;
@@ -722,11 +765,12 @@ export async function createPlayer(target, options = {}) {
         ctx2d.putImageData(img, 0, 0);
         if (pcm && audioPlayer && !audioMuted) {
           const samples = new Int16Array(pcm);
-          audioPlayer.push({ frames: samples.length >> 1, rate: 48000, pcm: samples });
+          audioPlayer.push({ frames: samples.length >> 1, rate: activeSoundRate, pcm: samples });
         }
         worker.postMessage({ type: "shown" });
       } else if (msg.type === "gpu_frame") {
-        const { format, width, height, aspect, packet, pcm } = msg;
+        const { format, width, height, aspect, packet, pcm, soundRate } = msg;
+        if (soundRate > 0) activeSoundRate = soundRate;
         if (!gpuActive) {
           gpuActive = true;
           canvasGpu.hidden = false;
@@ -746,13 +790,14 @@ export async function createPlayer(target, options = {}) {
         }
         if (pcm && audioPlayer && !audioMuted) {
           const samples = new Int16Array(pcm);
-          audioPlayer.push({ frames: samples.length >> 1, rate: 48000, pcm: samples });
+          audioPlayer.push({ frames: samples.length >> 1, rate: activeSoundRate, pcm: samples });
         }
         worker.postMessage({ type: "shown" });
       } else if (msg.type === "sound") {
+        if (msg.soundRate > 0) activeSoundRate = msg.soundRate;
         if (msg.pcm && audioPlayer && !audioMuted) {
           const samples = new Int16Array(msg.pcm);
-          audioPlayer.push({ frames: samples.length >> 1, rate: 48000, pcm: samples });
+          audioPlayer.push({ frames: samples.length >> 1, rate: activeSoundRate, pcm: samples });
         }
       } else if (msg.type === "stats") {
         lastStats = msg;
@@ -1523,19 +1568,42 @@ export async function createPlayer(target, options = {}) {
     menuOpen = Boolean(open);
     listeningKeyForButton = null;
     paused = menuOpen;
-    menuOverlay.hidden = !menuOpen;
-    hud.classList.toggle("is-pinned", menuOpen);
+    if (paused) audioPlayer?.clear();
     worker?.postMessage({ type: "pause", paused });
     if (menuOpen) {
       heldKeys.clear();
       touchOverlay.reset();
       navRepeater.reset();
+    }
+
+    if (menuMode === "none") {
+      menuOverlay.hidden = true;
+      updateHudLabels();
+      if (!menuOpen) {
+        shell.focus({ preventScroll: true });
+        hideHudNow();
+      }
+      emitEvent("menuToggle", {
+        open: menuOpen,
+        coreId,
+        hello: coreHello,
+        settings: { ...coreSettings },
+        backend: gpuActive && gpuPresenter ? gpuPresenter.backend : "2d",
+        stats: { ...lastStats },
+      });
+      emitEvent(menuOpen ? "menuOpen" : "menuClose", { tab: activeTab, custom: true });
+      return;
+    }
+
+    menuOverlay.hidden = !menuOpen;
+    updateHudLabels();
+    if (menuOpen) {
       renderMenu();
     } else {
       shell.focus({ preventScroll: true });
-      pingHud();
+      hideHudNow();
     }
-    emitEvent(menuOpen ? "menuOpen" : "menuClose", { tab: activeTab });
+    emitEvent(menuOpen ? "menuOpen" : "menuClose", { tab: activeTab, custom: false });
   }
 
   // ---- Input Loop (Keyboard + Touch + Multi-Player Gamepads) ----
@@ -1631,6 +1699,7 @@ export async function createPlayer(target, options = {}) {
   // ---- Event Listeners ----
 
   shell.addEventListener("pointermove", () => pingHud());
+  shell.addEventListener("pointerleave", () => hideHudNow());
   shell.addEventListener("pointerdown", (ev) => {
     unlockAudioFromGesture();
     if (ev.pointerType === "touch") {
@@ -1863,19 +1932,98 @@ export async function createPlayer(target, options = {}) {
     get menuOpen() {
       return menuOpen;
     },
+    getHello: () => coreHello,
+    getSettings: () => ({ ...coreSettings }),
+    resetSettings: () => {
+      coreSettings = {};
+      for (const s of coreHello?.settings || []) {
+        if (s.owner === "app") continue;
+        coreSettings[s.id] = s.default;
+        worker?.postMessage({ type: "set_setting", setting: s.id, value: s.default });
+      }
+      persistCorePrefs();
+    },
+    getDisplay: () => ({
+      aspect: aspectMode,
+      integerScale,
+      smoothScaling,
+      showStats,
+      volume,
+      muted: audioMuted,
+      fastForward,
+      fullscreen: document.fullscreenElement === shell || document.fullscreenElement === container,
+    }),
+    setDisplay: (next = {}) => {
+      if (next.aspect !== undefined) aspectMode = next.aspect;
+      if (next.integerScale !== undefined) integerScale = Boolean(next.integerScale);
+      if (next.smoothScaling !== undefined) smoothScaling = Boolean(next.smoothScaling);
+      if (next.showStats !== undefined) showStats = Boolean(next.showStats);
+      if (next.volume !== undefined) {
+        volume = Math.max(0, Math.min(1, Number(next.volume)));
+        if (audioPlayer && !audioMuted) audioPlayer.setVolume(volume);
+      }
+      if (next.muted !== undefined) {
+        audioMuted = Boolean(next.muted);
+        if (audioPlayer) audioPlayer.setVolume(audioMuted ? 0 : volume);
+      }
+      if (next.fastForward !== undefined) {
+        fastForward = Boolean(next.fastForward);
+        worker?.postMessage({ type: "fast_forward", on: fastForward });
+      }
+      layoutCanvases();
+      updateHudLabels();
+      persistCorePrefs();
+    },
+    getTouch: () => ({ mode: touchOverlay.getMode() }),
+    setTouch: (next = {}) => {
+      if (next.mode !== undefined) touchOverlay.setMode(next.mode);
+      if (next.opacity !== undefined) touchOverlay.setOpacity(next.opacity);
+      if (next.scale !== undefined) touchOverlay.setScale(next.scale);
+      persistCorePrefs();
+    },
+    getKeyMap: () => ({ ...keyMap }),
+    setKeyMap: (nextMap) => {
+      keyMap = { ...nextMap };
+      persistCorePrefs();
+    },
+    setFullscreen: (on) => {
+      if (on) return shell.requestFullscreen?.();
+      if (document.fullscreenElement === shell || document.fullscreenElement === container) {
+        return document.exitFullscreen?.();
+      }
+      return undefined;
+    },
+    screenshot: () => captureThumbnailDataUrl(),
+    swapDisc: async (files) => {
+      if (!worker) return;
+      const source = await prepareFilesFromHostSpec(null, Array.isArray(files) ? files : [files]);
+      worker.postMessage({ type: "insert_disc", source });
+    },
+    listStates: () => storage.listStates(currentGameKey),
+    deleteState: (slot) => storage.deleteState(currentGameKey, slot),
+    exportSave: () => worker?.postMessage({ type: "export_save" }),
+    importSave: (bytes) => {
+      if (!worker || !bytes) return;
+      const copy = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes);
+      worker.postMessage({ type: "import_save", bytes: copy.buffer }, [copy.buffer]);
+    },
     loadGame,
     openMenu: () => setMenuOpen(true),
     closeMenu: () => setMenuOpen(false),
     toggleMenu: () => setMenuOpen(!menuOpen),
     pause: () => {
       paused = true;
+      audioPlayer?.clear();
       worker?.postMessage({ type: "pause", paused: true });
     },
     resume: () => {
       paused = false;
       worker?.postMessage({ type: "pause", paused: false });
     },
-    reset: (hard = false) => worker?.postMessage({ type: "reset", hard: Boolean(hard) }),
+    reset: (hard = false) => {
+      audioPlayer?.clear();
+      worker?.postMessage({ type: "reset", hard: Boolean(hard) });
+    },
     setSetting: (setting, value) => {
       coreSettings[setting] = value;
       worker?.postMessage({ type: "set_setting", setting, value });
@@ -1884,7 +2032,7 @@ export async function createPlayer(target, options = {}) {
     setLanguage: async (code) => {
       await i18n.setLocale(code);
       updateHudLabels();
-      if (menuOpen) renderMenu();
+      if (menuOpen && menuMode !== "none") renderMenu();
       else if (!running) updateCoverIdle();
     },
     saveState: (slot = 0) => {
@@ -1894,6 +2042,7 @@ export async function createPlayer(target, options = {}) {
     loadState: async (slot = 0) => {
       const data = await storage.loadState(currentGameKey, slot);
       if (data && worker) {
+        audioPlayer?.clear();
         const copy = data.slice();
         worker.postMessage({ type: "load_state", slot, bytes: copy.buffer }, [copy.buffer]);
       }
@@ -1947,6 +2096,8 @@ export class EmuforgePlayerElement extends (typeof HTMLElement !== "undefined" ?
       channel: this.getAttribute("channel") || "stable",
       language: this.getAttribute("language") || "auto",
       touch: this.getAttribute("touch") || "auto",
+      hud: this.hasAttribute("no-hud") ? "hidden" : (this.getAttribute("hud") || "auto"),
+      menu: this.hasAttribute("no-menu") ? "none" : (this.getAttribute("menu") || "default"),
       aspect: this.getAttribute("aspect") || "console",
       showStats: this.hasAttribute("stats"),
       autostart: this.hasAttribute("autostart"),

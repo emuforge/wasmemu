@@ -13,6 +13,8 @@
 | `gpu` | string | none | Explicit `<id>-gpu.mjs` plugin URL when using `wasm` |
 | `language` | string | `"auto"` | UI locale code (`en`, `es`, `pt`, `fr`, `de`, `it`, `nl`, `pl`, `ru`, `tr`, `vi`, `da`, `ja`, `zh-CN`, `zh-TW`, `ko`, or `auto`) |
 | `touch` | `"auto" \| "on" \| "off"` | `"auto"` | On-screen virtual touch controller mode |
+| `hud` | `"auto" \| "always" \| "hidden"` | `"auto"` | Top floating HUD visibility (`"auto"` hides completely when idle; `no-hud` sets `"hidden"`) |
+| `menu` | `"default" \| "none"` | `"default"` | Built-in pause/settings menu (`"none"` or `no-menu` disables it and fires `emuforge:menuToggle` for a custom UI) |
 | `aspect` | `"console" \| "4:3" \| "16:9" \| "stretch"` | `"console"` | Display aspect ratio |
 | `stats` | boolean attr | off | Show FPS and renderer backend badge |
 | `autostart` | boolean attr | off | Boot immediately when `src` or `files` is present |
@@ -51,13 +53,18 @@ const player = await createPlayer("#game", {
 - `player.openMenu()`, `player.closeMenu()`, `player.toggleMenu()`: control the pause/settings
   overlay programmatically.
 - `player.pause()`, `player.resume()`, `player.reset(hard?)`: control execution.
-- `player.setSetting(id, value)`: update a core setting live.
+- `player.setSetting(id, value)` / `player.getSettings()` / `player.resetSettings()` / `player.getHello()`: inspect and update core settings live.
+- `player.getDisplay()` / `player.setDisplay(opts)` / `player.setFullscreen(on)` / `player.screenshot()`: control video, audio, stats, and fullscreen.
+- `player.getTouch()` / `player.setTouch(opts)` / `player.getKeyMap()` / `player.setKeyMap(map)` / `player.swapDisc(files)`: control input and multi-disc swaps.
 - `player.setLanguage(code)`: switch UI locale at runtime.
-- `player.saveState(slot)` / `player.loadState(slot)`: trigger slot save or load (`0..5`).
+- `player.listStates()` / `player.saveState(slot)` / `player.loadState(slot)` / `player.deleteState(slot)` / `player.exportSave()` / `player.importSave(bytes)`: manage save states and battery saves.
 - `player.on(event, fn)` / `player.off(event, fn)`: subscribe to `coreLoaded`, `ready`, `save`,
-  `error`, `menuOpen`, `menuClose`.
+  `error`, `menuToggle`, `menuOpen`, `menuClose`.
 - `player.destroy()`: stops the worker, flushes dirty saves, destroys WebGPU/WebGL2 and WebAudio
   resources, and cleans up the Shadow DOM.
+
+See [Replacing or customizing the menu](custom-menu.md) for a full example of running `wasmemu`
+with `menu: "none"` and your own application UI.
 
 ## Custom storage adapter (for web applications)
 
