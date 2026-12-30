@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "{system} spielen",
-    "subtitle": "Öffne eine Spieldatei von deinem Gerät oder ziehe Dateien hierher. Alles läuft lokal im Browser. Es werden keine BIOS-Dateien benötigt.",
+    "subtitle": "Öffne eine Spieldatei von deinem Gerät oder ziehe Dateien hierher. Alles läuft lokal im Browser.",
     "multiFileHint": "Für mehrteilige Discs (.cue/.bin, .gdi) oder Begleitdateien alle zugehörigen Dateien gemeinsam auswählen oder ablegen.",
     "openGame": "Spiel öffnen",
     "openFiles": "Dateien öffnen",

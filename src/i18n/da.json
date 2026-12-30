@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "Spil {system}",
-    "subtitle": "Åbn en spilfil fra din enhed eller slip filer her. Alt kører lokalt i din browser. Ingen BIOS-filer kræves.",
+    "subtitle": "Åbn en spilfil fra din enhed eller slip filer her. Alt kører lokalt i din browser.",
     "multiFileHint": "For diske med flere filer (.cue/.bin, .gdi) eller tilhørende filer skal du vælge eller slippe alle filer sammen.",
     "openGame": "Åbn spil",
     "openFiles": "Åbn filer",

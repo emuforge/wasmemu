@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "Jouer à {system}",
-    "subtitle": "Ouvrez un fichier de jeu depuis votre appareil ou déposez des fichiers ici. Tout tourne localement dans votre navigateur. Aucun fichier BIOS n'est requis.",
+    "subtitle": "Ouvrez un fichier de jeu depuis votre appareil ou déposez des fichiers ici. Tout tourne localement dans votre navigateur.",
     "multiFileHint": "Pour les disques multi-fichiers (.cue/.bin, .gdi) ou fichiers annexes, sélectionnez ou déposez tous les fichiers ensemble.",
     "openGame": "Ouvrir un jeu",
     "openFiles": "Ouvrir des fichiers",

@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "遊玩 {system}",
-    "subtitle": "從裝置開啟遊戲檔案或將檔案拖放到此處。所有運算皆在瀏覽器本機執行。不需要任何 BIOS 檔案。",
+    "subtitle": "從裝置開啟遊戲檔案或將檔案拖放到此處。所有運算皆在瀏覽器本機執行。",
     "multiFileHint": "對於多檔案光碟 (.cue/.bin, .gdi) 或附加檔案，請一併選取或拖放所有相關檔案。",
     "openGame": "開啟遊戲",
     "openFiles": "開啟檔案",

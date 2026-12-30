@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "游玩 {system}",
-    "subtitle": "从设备打开游戏文件或将文件拖放到此处。一切均在浏览器本地运行。无需任何 BIOS 文件。",
+    "subtitle": "从设备打开游戏文件或将文件拖放到此处。一切均在浏览器本地运行。",
     "multiFileHint": "对于多文件光盘 (.cue/.bin, .gdi) 或配套文件，请一并选择或拖放所有相关文件。",
     "openGame": "打开游戏",
     "openFiles": "打开文件",

@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "{system} oyna",
-    "subtitle": "Cihazınızdan bir oyun dosyası açın veya dosyaları buraya bırakın. Her şey tarayıcınızda yerel çalışır. BIOS dosyası gerekmez.",
+    "subtitle": "Cihazınızdan bir oyun dosyası açın veya dosyaları buraya bırakın. Her şey tarayıcınızda yerel çalışır.",
     "multiFileHint": "Çok dosyalı diskler (.cue/.bin, .gdi) veya ek dosyalar için tüm ilgili dosyaları birlikte seçin veya bırakın.",
     "openGame": "Oyun aç",
     "openFiles": "Dosyaları aç",

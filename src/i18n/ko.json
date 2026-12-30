@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "{system} 플레이",
-    "subtitle": "기기에서 게임 파일을 열거나 여기에 놓으세요. 모든 실행은 브라우저에서 로컬로 처리됩니다. BIOS 파일은 필요하지 않습니다.",
+    "subtitle": "기기에서 게임 파일을 열거나 여기에 놓으세요. 모든 실행은 브라우저에서 로컬로 처리됩니다.",
     "multiFileHint": "다중 파일 디스크 (.cue/.bin, .gdi) 또는 보조 파일은 관련 파일을 모두 함께 선택하거나 놓으세요.",
     "openGame": "게임 열기",
     "openFiles": "파일 열기",

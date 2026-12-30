@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "Chơi {system}",
-    "subtitle": "Mở tệp trò chơi từ thiết bị của bạn hoặc thả tệp vào đây. Mọi thứ chạy cục bộ trong trình duyệt. Không cần tệp BIOS.",
+    "subtitle": "Mở tệp trò chơi từ thiết bị của bạn hoặc thả tệp vào đây. Mọi thứ chạy cục bộ trong trình duyệt.",
     "multiFileHint": "Với đĩa nhiều tệp (.cue/.bin, .gdi) hoặc tệp đi kèm, hãy chọn hoặc thả tất cả tệp liên quan cùng lúc.",
     "openGame": "Mở trò chơi",
     "openFiles": "Mở tệp",

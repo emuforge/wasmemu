@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "Jugar {system}",
-    "subtitle": "Abre un archivo de juego desde tu dispositivo o arrastra archivos aquí. Todo se ejecuta localmente en tu navegador. No se requieren archivos BIOS.",
+    "subtitle": "Abre un archivo de juego desde tu dispositivo o arrastra archivos aquí. Todo se ejecuta localmente en tu navegador.",
     "multiFileHint": "Para discos de varios archivos (.cue/.bin, .gdi) o archivos complementarios, selecciona o arrastra todos los archivos juntos.",
     "openGame": "Abrir juego",
     "openFiles": "Abrir archivos",

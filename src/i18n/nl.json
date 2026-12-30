@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "{system} spelen",
-    "subtitle": "Open een spelbestand vanaf je apparaat of sleep bestanden hierheen. Alles draait lokaal in je browser. Geen BIOS-bestanden nodig.",
+    "subtitle": "Open een spelbestand vanaf je apparaat of sleep bestanden hierheen. Alles draait lokaal in je browser.",
     "multiFileHint": "Selecteer of sleep voor schijven met meerdere bestanden (.cue/.bin, .gdi) alle bijbehorende bestanden samen.",
     "openGame": "Spel openen",
     "openFiles": "Bestanden openen",

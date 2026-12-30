@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "Play {system}",
-    "subtitle": "Open a game file from your device or drop files here. Everything runs locally in your browser. No BIOS files are required.",
+    "subtitle": "Open a game file from your device or drop files here. Everything runs locally in your browser.",
     "multiFileHint": "For multi-file discs (.cue/.bin, .gdi) or companion files, select or drop all related files together.",
     "openGame": "Open game",
     "openFiles": "Open files",

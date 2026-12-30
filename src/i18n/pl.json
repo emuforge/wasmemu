@@ -2,7 +2,7 @@
   "cover": {
     "badge": "WebAssembly",
     "title": "Graj w {system}",
-    "subtitle": "Otwórz plik gry z urządzenia lub upuść pliki tutaj. Wszystko działa lokalnie w przeglądarce. Pliki BIOS nie są wymagane.",
+    "subtitle": "Otwórz plik gry z urządzenia lub upuść pliki tutaj. Wszystko działa lokalnie w przeglądarce.",
     "multiFileHint": "Dla płyt wieloplikowych (.cue/.bin, .gdi) lub plików dodatkowych wybierz lub upuść wszystkie powiązane pliki razem.",
     "openGame": "Otwórz grę",
     "openFiles": "Otwórz pliki",
