@@ -29,6 +29,7 @@
     "README.md"
   ],
   "scripts": {
+    "check": "./tools/check.sh",
     "test": "node --test tools/test.mjs",
     "check:i18n": "node tools/check-i18n.mjs",
     "pack": "node tools/pack.mjs"

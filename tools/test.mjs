@@ -6,6 +6,7 @@
  */
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -227,6 +228,136 @@ test("packager builds stable and nightly channels, filtered bundles, and zip arc
     assert.ok(fs.existsSync(path.join(flatArchives, "wasmemu-player.zip")));
     assert.ok(fs.existsSync(path.join(flatArchives, "wasmemu-bundle-nightly.zip")));
     assert.ok(fs.existsSync(path.join(flatArchives, "wasmemu-core-dcemu-nightly.zip")));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("fetch-cores.sh skips releases without wasm32 builds, handles 404s, and preserves channel metadata", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wasmemu-fetch-test-"));
+  try {
+    const binDir = path.join(tmp, "bin");
+    const fixturesDir = path.join(tmp, "fixtures");
+    const outDir = path.join(tmp, "out");
+    const curlLog = path.join(tmp, "curl.log");
+    fs.mkdirSync(binDir, { recursive: true });
+    fs.mkdirSync(fixturesDir, { recursive: true });
+
+    // Create a valid mock nesemu-0.1.0-wasm32.zip archive using python3
+    const mockZip = path.join(fixturesDir, "nesemu-0.1.0-wasm32.zip");
+    execFileSync("python3", [
+      "-c",
+      `import json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as zf:
+    zf.writestr("nesemu.wasm", b"\\x00asm\\x01\\x00\\x00\\x00")
+    zf.writestr("nesemu.json", json.dumps({"interface": "0.1", "emulator": {"name": "nesemu", "version": "0.1.0"}}))
+    zf.writestr("COPYING", "MPL-2.0\\n")
+    zf.writestr("ATTRIBUTION.md", "# nesemu\\n")
+`,
+      mockZip,
+    ]);
+
+    // Stub curl so fetch-cores.sh runs completely offline while verifying requested URLs
+    const stubCurl = path.join(binDir, "curl");
+    fs.writeFileSync(
+      stubCurl,
+      `#!/usr/bin/env bash
+set -euo pipefail
+out=""
+url=""
+while (($# > 0)); do
+  case "$1" in
+    -o) out=$2; shift 2 ;;
+    --proto|--retry|--max-filesize) shift 2 ;;
+    -*) shift ;;
+    *) url=$1; shift ;;
+  esac
+done
+printf '%s\\n' "$url" >> ${JSON.stringify(curlLog)}
+case "$url" in
+  *"/nesemu-0.1.0-wasm32.zip")
+    cp ${JSON.stringify(mockZip)} "$out"
+    ;;
+  *"/brokenemu-0.1.0-wasm32.zip")
+    exit 22
+    ;;
+  *)
+    echo "unexpected curl URL: $url" >&2
+    exit 99
+    ;;
+esac
+`,
+      { mode: 0o755 },
+    );
+
+    const emulatorsJson = path.join(tmp, "emulators.json");
+    fs.writeFileSync(
+      emulatorsJson,
+      JSON.stringify([
+        { emulator: { id: "nesemu", source: "emuforge/nesemu", system: "nes", system_name: "Nintendo Entertainment System" } },
+        { emulator: { id: "n64emu", source: "emuforge/n64emu", system: "n64", system_name: "Nintendo 64" } },
+        { emulator: { id: "dcemu", source: "emuforge/dcemu", system: "dc", system_name: "Dreamcast" } },
+        { emulator: { id: "brokenemu", source: "emuforge/brokenemu", system: "broken", system_name: "Broken System" } },
+      ]),
+    );
+
+    const buildsJson = path.join(tmp, "builds.json");
+    fs.writeFileSync(
+      buildsJson,
+      JSON.stringify({
+        nesemu: {
+          stable: { tag: "0.1.0", date: "2026-04-01", files: ["nesemu-0.1.0-linux.tar.gz", "nesemu-0.1.0-wasm32.zip"] },
+          nightly: { tag: "nightly", date: "2026-04-02", files: ["nesemu-0.1.0-wasm32.zip"] },
+        },
+        // Stable release exists without any -wasm32.zip (must not shift "n64" into $file)
+        n64emu: {
+          stable: { tag: "0.2.1", date: "2026-03-15", files: ["n64emu-0.2.1-linux-x86_64.tar.gz"] },
+          nightly: null,
+        },
+        // Neither channel released yet
+        dcemu: {
+          stable: null,
+          nightly: null,
+        },
+        // Advertised wasm32 asset returns HTTP 404 (must warn and continue)
+        brokenemu: {
+          stable: { tag: "0.1.0", date: "2026-04-01", files: ["brokenemu-0.1.0-wasm32.zip"] },
+          nightly: null,
+        },
+      }),
+    );
+
+    const stdout = execFileSync(
+      path.join(REPO_ROOT, "tools", "fetch-cores.sh"),
+      [outDir, emulatorsJson, buildsJson],
+      {
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${binDir}:${process.env.PATH || ""}` },
+      },
+    );
+
+    assert.match(stdout, /stable\/n64emu: no wasm32 build/);
+    assert.match(stdout, /stable\/dcemu: no wasm32 build/);
+    assert.match(stdout, /::warning::stable\/brokenemu: could not download/);
+
+    const fetchedUrls = fs.readFileSync(curlLog, "utf8").trim().split("\n");
+    assert.deepEqual(fetchedUrls, [
+      "https://github.com/emuforge/nesemu/releases/download/0.1.0/nesemu-0.1.0-wasm32.zip",
+      "https://github.com/emuforge/brokenemu/releases/download/0.1.0/brokenemu-0.1.0-wasm32.zip",
+      "https://github.com/emuforge/nesemu/releases/download/nightly/nesemu-0.1.0-wasm32.zip",
+    ]);
+
+    const stableChannel = JSON.parse(fs.readFileSync(path.join(outDir, "stable", "nesemu", "channel.json"), "utf8"));
+    assert.equal(stableChannel.id, "nesemu");
+    assert.equal(stableChannel.channel, "stable");
+    assert.equal(stableChannel.tag, "0.1.0");
+    assert.equal(stableChannel.system, "nes");
+    assert.equal(stableChannel.systemName, "Nintendo Entertainment System");
+    assert.ok(fs.existsSync(path.join(outDir, "stable", "nesemu", "nesemu.wasm")));
+    assert.ok(fs.existsSync(path.join(outDir, "nightly", "nesemu", "nesemu.wasm")));
+    assert.ok(!fs.existsSync(path.join(outDir, "stable", "n64emu")));
+    assert.ok(!fs.existsSync(path.join(outDir, "stable", "dcemu")));
+    assert.ok(!fs.existsSync(path.join(outDir, "stable", "brokenemu")));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

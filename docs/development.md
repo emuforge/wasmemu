@@ -6,11 +6,8 @@ zip packager). There is no build step or npm dependency installation required fo
 ## Running checks locally
 
 ```bash
-# 1. Verify all 16 UI language catalogs (key parity, placeholders, zero em dashes)
-node tools/check-i18n.mjs
-
-# 2. Run unit tests and packager tests
-node --test tools/test.mjs
+# Run all checks (shell lint, JS syntax, 16-locale i18n parity, unit/packager/fetcher tests)
+./tools/check.sh
 ```
 
 ## Syncing shared runtime and translations

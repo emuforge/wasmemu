@@ -13,9 +13,8 @@ This repository owns the embeddable WebAssembly player, static bundle packager, 
 
 ## Verification
 
-Before committing any change:
+Before committing or pushing any change:
 
 ```bash
-node tools/check-i18n.mjs
-node --test tools/test.mjs
+./tools/check.sh
 ```

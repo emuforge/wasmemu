@@ -19,15 +19,10 @@ jobs:
         with:
           node-version: "22"
       - name: Check shell scripts
-        run: |
-          bash -n tools/sync-runtime.sh
-          bash -n tools/fetch-cores.sh
+        run: ./tools/check.sh shell
       - name: Syntax-check JS modules
-        run: |
-          for f in src/*.mjs src/runtime/*.mjs tools/*.mjs; do
-            node --check "$f"
-          done
+        run: ./tools/check.sh syntax
       - name: Check 16-locale i18n parity
-        run: node tools/check-i18n.mjs
-      - name: Run unit and packager tests
-        run: node --test tools/test.mjs
+        run: ./tools/check.sh i18n
+      - name: Run unit, packager, and fetcher tests
+        run: ./tools/check.sh tests
