@@ -54,6 +54,8 @@ fi
 
 extract_channel() {
   local channel=$1
+  # Use ASCII Unit Separator (\u001f) instead of \t so bash `read` never collapses empty fields
+  # when a stable release exists without a `-wasm32.zip` asset (e.g. before a core's first wasm stable).
   jq -r --slurpfile b "$builds_json" --arg ch "$channel" '
     .[].emulator | .id as $id | .source as $src | (.system // "") as $sys | (.system_name // "") as $sys_name |
     ($b[0][$id][$ch] // null) as $rel |
@@ -62,10 +64,10 @@ extract_channel() {
     else
       (($rel.files // []) | map(select(endswith("-wasm32.zip"))) | first // "") as $file |
       [$id, $src, ($rel.tag // ""), ($rel.date // ""), $file, $sys, $sys_name]
-    end | @tsv
-  ' "$emulators_json" | while IFS=$'\t' read -r id source tag date file sys sys_name; do
+    end | join("\u001f")
+  ' "$emulators_json" | while IFS=$'\x1f' read -r id source tag date file sys sys_name; do
     [[ -n $id ]] || continue
-    if [[ -z $tag || -z $file ]]; then
+    if [[ -z $tag || -z $file || "$file" != *-wasm32.zip ]]; then
       echo "$channel/$id: no wasm32 build"
       continue
     fi
@@ -75,7 +77,10 @@ extract_channel() {
     fi
     zip="$work/${channel}-${id}.zip"
     url="https://github.com/$source/releases/download/$tag/$file"
-    curl -fsSL --proto '=https' --retry 3 --max-filesize 314572800 -o "$zip" "$url"
+    if ! curl -fsSL --proto '=https' --retry 3 --max-filesize 314572800 -o "$zip" "$url"; then
+      echo "::warning::$channel/$id: could not download $url, skipping"
+      continue
+    fi
     dest="$out_dir/$channel/$id"
     rm -rf "$dest"
     mkdir -p "$dest"
