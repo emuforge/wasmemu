@@ -27,7 +27,7 @@
   --we-warn: #f5b942;
   --we-err: #ff6b6b;
   --we-dim: #95a3bd;
-  --we-radius: 10px;
+  --we-radius: 0px;
   --we-menu-max-width: 740px;
   --we-menu-max-height: 540px;
 }
