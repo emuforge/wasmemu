@@ -25,6 +25,7 @@
  *   --cores <list>         Comma-separated core IDs or aliases to include (default: all found)
  *   --include-arcade       Include optional oversized cores (such as cabemu) in standard bundles
  *   --archives <dir>       Also generate player, bundle, and individual core `.zip` files in <dir>
+ *   --flat-names           Use unversioned archive filenames (wasmemu-player.zip, wasmemu-bundle-<ch>.zip, wasmemu-core-<id>-<ch>.zip)
  *   --version <ver>        Version tag for archive filenames (default: package.json version)
  *   --cname <domain>       Write a GitHub Pages CNAME file into `--out`
  */
@@ -49,6 +50,7 @@ function parseArgs(argv) {
     cores: null,
     includeArcade: false,
     archives: null,
+    flatNames: false,
     version: null,
     cname: null,
   };
@@ -60,6 +62,7 @@ function parseArgs(argv) {
     else if (a === "--cores") args.cores = argv[++i];
     else if (a === "--include-arcade") args.includeArcade = true;
     else if (a === "--archives") args.archives = argv[++i];
+    else if (a === "--flat-names") args.flatNames = true;
     else if (a === "--version") args.version = argv[++i];
     else if (a === "--cname") args.cname = argv[++i];
     else if (a === "-h" || a === "--help") {
@@ -397,7 +400,8 @@ export function packWasmemu(opts) {
       const p = path.join(REPO_ROOT, extra);
       if (fs.existsSync(p)) fs.copyFileSync(p, path.join(playerStage, extra));
     }
-    const playerZip = path.join(archivesDir, `wasmemu-player-${version}.zip`);
+    const verSuffix = opts.flatNames ? "" : `-${version}`;
+    const playerZip = path.join(archivesDir, `wasmemu-player${verSuffix}.zip`);
     zipDir(playerStage, playerZip);
     createdArchives.push(playerZip);
 
@@ -435,7 +439,7 @@ export function packWasmemu(opts) {
           ) + "\n",
           "utf8",
         );
-        const singleZip = path.join(archivesDir, `wasmemu-core-${id}-${ch}-${version}.zip`);
+        const singleZip = path.join(archivesDir, `wasmemu-core-${id}-${ch}${verSuffix}.zip`);
         zipDir(singleStage, singleZip);
         createdArchives.push(singleZip);
 
@@ -463,7 +467,7 @@ export function packWasmemu(opts) {
           ) + "\n",
           "utf8",
         );
-        const bundleZip = path.join(archivesDir, `wasmemu-bundle-${ch}-${version}.zip`);
+        const bundleZip = path.join(archivesDir, `wasmemu-bundle-${ch}${verSuffix}.zip`);
         zipDir(bundleStage, bundleZip);
         createdArchives.push(bundleZip);
       }

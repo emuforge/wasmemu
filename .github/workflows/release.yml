@@ -44,6 +44,7 @@ jobs:
             --out dist/site \
             --channel all \
             --archives dist/archives \
+            --flat-names \
             --version "$ver"
           (cd dist/archives && sha256sum *.zip > SHA256SUMS.txt)
           ls -lh dist/archives

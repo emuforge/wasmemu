@@ -211,16 +211,22 @@ test("packager builds stable and nightly channels, filtered bundles, and zip arc
     assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-bundle-nightly-0.1.0-test.zip")));
     assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-core-dcemu-nightly-0.1.0-test.zip")));
 
-    // Filtered single-core developer bundle
+    // Filtered single-core developer bundle with flat archive names
     const filteredOut = path.join(tmp, "filtered");
+    const flatArchives = path.join(tmp, "flat-archives");
     const filtered = packWasmemu({
       coresDir,
       out: filteredOut,
+      archives: flatArchives,
+      flatNames: true,
       channel: "nightly",
       cores: "dc,ps1",
     });
     assert.equal(filtered.channelsSummary.channels.nightly.coreCount, 2);
     assert.ok(!fs.existsSync(path.join(filteredOut, "nightly", "cores", "nesemu")));
+    assert.ok(fs.existsSync(path.join(flatArchives, "wasmemu-player.zip")));
+    assert.ok(fs.existsSync(path.join(flatArchives, "wasmemu-bundle-nightly.zip")));
+    assert.ok(fs.existsSync(path.join(flatArchives, "wasmemu-core-dcemu-nightly.zip")));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
