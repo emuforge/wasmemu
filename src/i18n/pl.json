@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "Graj w {system}",
+    "subtitle": "Otwórz plik gry z urządzenia lub upuść pliki tutaj. Wszystko działa lokalnie w przeglądarce. Pliki BIOS nie są wymagane.",
+    "multiFileHint": "Dla płyt wieloplikowych (.cue/.bin, .gdi) lub plików dodatkowych wybierz lub upuść wszystkie powiązane pliki razem.",
+    "openGame": "Otwórz grę",
+    "openFiles": "Otwórz pliki",
+    "play": "Uruchom grę",
+    "loadingCore": "Ładowanie rdzenia ({core})...",
+    "loadingGame": "Ładowanie {name}...",
+    "starting": "Uruchamianie emulatora...",
+    "audioUnlock": "Kliknij lub naciśnij przycisk, aby włączyć dźwięk",
+    "discBuffering": "Strumieniowanie danych płyty...",
+    "requiresGpu": "Ten rdzeń ({core}) wymaga sprzętowej akceleracji WebGPU lub WebGL2, niedostępnej w tej przeglądarce."
+  },
+  "hud": {
+    "menu": "Menu",
+    "mute": "Wycisz",
+    "unmute": "Włącz dźwięk",
+    "fullscreen": "Pełny ekran",
+    "exitFullscreen": "Wyjdź z pełnego ekranu",
+    "fastForward": "Przyspieszenie",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Menu emulatora",
+    "resume": "Wznów",
+    "close": "Zamknij",
+    "reset": "Resetuj",
+    "hardReset": "Pełny restart",
+    "openAnother": "Otwórz inną grę",
+    "swapDisc": "Zmień płytę",
+    "screenshot": "Zrzut ekranu",
+    "tabs": {
+      "quick": "Szybkie akcje",
+      "states": "Stany zapisu",
+      "saves": "Zapisy gry",
+      "settings": "Ustawienia rdzenia",
+      "display": "Obraz i dźwięk",
+      "controls": "Sterowanie",
+      "about": "Informacje"
+    },
+    "navHint": "Nawigacja: Strzałki / Krzyżak | Zatwierdź: Enter / A | Wstecz: Esc / B | Karty: L1 / R1"
+  },
+  "categories": {
+    "video": "Wideo",
+    "audio": "Dźwięk",
+    "enhancements": "Ulepszenia",
+    "input": "Wejście",
+    "system": "System"
+  },
+  "settings": {
+    "none": "Ten rdzeń nie udostępnia ustawień.",
+    "appliesOnReset": "Działa po resecie",
+    "resetDefaults": "Przywróć domyślne rdzenia",
+    "aspect": "Proporcje obrazu",
+    "aspectConsole": "Domyślne konsoli",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Rozciągnij",
+    "integerScale": "Skalowanie całkowite",
+    "smoothFilter": "Płynne skalowanie",
+    "showStats": "Nakładka wydajności",
+    "volume": "Głośność",
+    "language": "Język",
+    "languageAuto": "Automatyczny (przeglądarka)"
+  },
+  "states": {
+    "slot": "Slot {slot}",
+    "empty": "Pusty",
+    "save": "Zapisz",
+    "load": "Wczytaj",
+    "delete": "Usuń",
+    "export": "Eksportuj plik",
+    "import": "Importuj plik"
+  },
+  "saves": {
+    "info": "Zapisy bateryjne i karty pamięci są zapisywane automatycznie w przeglądarce.",
+    "saveNow": "Zapisz teraz",
+    "export": "Eksportuj zapis",
+    "import": "Importuj zapis"
+  },
+  "controls": {
+    "touchMode": "Sterowanie dotykowe na ekranie",
+    "touchAuto": "Automatycznie",
+    "touchOn": "Zawsze włączone",
+    "touchOff": "Wyłączone",
+    "touchOpacity": "Przezroczystość dotyku",
+    "touchScale": "Skala dotyku",
+    "keyboard": "Klawisze klawiatury",
+    "gamepad": "Stan gamepada",
+    "gamepadNone": "Brak podłączonego gamepada",
+    "gamepadConnected": "Podłączono: {name}",
+    "pressKey": "Naciśnij klawisz...",
+    "remap": "Zmień",
+    "resetControls": "Przywróć domyślne",
+    "menuToggleHint": "Otwórz menu: Esc / F1, przycisk Guide, Start+Select lub przycisk Menu na ekranie."
+  },
+  "about": {
+    "core": "Rdzeń",
+    "version": "Wersja",
+    "backend": "Renderer",
+    "channel": "Kanał",
+    "license": "Licencja",
+    "noBios": "Wbudowane zastępcze oprogramowanie: pliki BIOS nie są wymagane."
+  },
+  "toast": {
+    "savedSlot": "Zapisano stan w slocie {slot}",
+    "loadedSlot": "Wczytano stan ze slotu {slot}",
+    "deletedSlot": "Usunięto slot stanu {slot}",
+    "batterySaved": "Zapis gry zachowany",
+    "saveImported": "Zapis gry zaimportowany",
+    "saveExportEmpty": "Brak danych zapisu dla tej gry",
+    "discSwapped": "Włożono płytę: {name}",
+    "settingRestart": "Ustawienie zapisane (działa po resecie)",
+    "screenshotSaved": "Zrzut ekranu pobrany",
+    "error": "Błąd: {message}"
+  }
+}

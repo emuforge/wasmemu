@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "{system} をプレイ",
+    "subtitle": "お使いの端末からゲームファイルを開くか、ここにドロップしてください。すべてブラウザ内でローカル実行されます。BIOSファイルは不要です。",
+    "multiFileHint": "複数ファイル構成のディスク (.cue/.bin, .gdi) や補助ファイルは、関連ファイルをまとめて選択またはドロップしてください。",
+    "openGame": "ゲームを開く",
+    "openFiles": "ファイルを開く",
+    "play": "ゲームを開始",
+    "loadingCore": "コアを読み込み中 ({core})...",
+    "loadingGame": "{name} を読み込み中...",
+    "starting": "エミュレータを起動中...",
+    "audioUnlock": "クリックまたはボタンを押して音声を有効化",
+    "discBuffering": "ディスクデータをストリーミング中...",
+    "requiresGpu": "このコア ({core}) にはハードウェア WebGPU または WebGL2 が必要ですが、このブラウザでは利用できません。"
+  },
+  "hud": {
+    "menu": "メニュー",
+    "mute": "ミュート",
+    "unmute": "ミュート解除",
+    "fullscreen": "全画面",
+    "exitFullscreen": "全画面終了",
+    "fastForward": "早送り",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "エミュレータメニュー",
+    "resume": "再開",
+    "close": "閉じる",
+    "reset": "リセット",
+    "hardReset": "電源リセット",
+    "openAnother": "別のゲームを開く",
+    "swapDisc": "ディスク交換",
+    "screenshot": "スクリーンショット",
+    "tabs": {
+      "quick": "クイック操作",
+      "states": "ステートセーブ",
+      "saves": "バッテリーセーブ",
+      "settings": "コア設定",
+      "display": "映像と音声",
+      "controls": "操作設定",
+      "about": "情報"
+    },
+    "navHint": "移動: 矢印 / 十字キー | 決定: Enter / A | 戻る: Esc / B | タブ: L1 / R1"
+  },
+  "categories": {
+    "video": "映像",
+    "audio": "音声",
+    "enhancements": "拡張機能",
+    "input": "入力",
+    "system": "システム"
+  },
+  "settings": {
+    "none": "このコアには設定項目がありません。",
+    "appliesOnReset": "リセット後に反映",
+    "resetDefaults": "コア設定を初期化",
+    "aspect": "アスペクト比",
+    "aspectConsole": "実機準拠",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "引き伸ばし",
+    "integerScale": "整数スケーリング",
+    "smoothFilter": "スムーズ拡大",
+    "showStats": "パフォーマンス表示",
+    "volume": "音量",
+    "language": "言語",
+    "languageAuto": "自動 (ブラウザ)"
+  },
+  "states": {
+    "slot": "スロット {slot}",
+    "empty": "空き",
+    "save": "保存",
+    "load": "読込",
+    "delete": "削除",
+    "export": "ファイル書き出し",
+    "import": "ファイル読み込み"
+  },
+  "saves": {
+    "info": "バッテリーセーブとメモリーカードはブラウザに自動保存されます。",
+    "saveNow": "今すぐ保存",
+    "export": "セーブ書き出し",
+    "import": "セーブ読み込み"
+  },
+  "controls": {
+    "touchMode": "画面タッチ操作",
+    "touchAuto": "自動",
+    "touchOn": "常に表示",
+    "touchOff": "オフ",
+    "touchOpacity": "タッチ透明度",
+    "touchScale": "タッチサイズ",
+    "keyboard": "キーボード割り当て",
+    "gamepad": "ゲームパッド状態",
+    "gamepadNone": "ゲームパッド未接続",
+    "gamepadConnected": "接続済み: {name}",
+    "pressKey": "キーを押してください...",
+    "remap": "変更",
+    "resetControls": "初期設定に戻す",
+    "menuToggleHint": "メニュー切替: Esc / F1、ガイドボタン、Start+Select、または画面上のメニューボタン。"
+  },
+  "about": {
+    "core": "コア",
+    "version": "バージョン",
+    "backend": "レンダラー",
+    "channel": "チャンネル",
+    "license": "ライセンス",
+    "noBios": "代替ファームウェア内蔵: BIOSファイルは不要です。"
+  },
+  "toast": {
+    "savedSlot": "スロット {slot} にステートを保存しました",
+    "loadedSlot": "スロット {slot} からステートを読み込みました",
+    "deletedSlot": "スロット {slot} を削除しました",
+    "batterySaved": "バッテリーセーブを保存しました",
+    "saveImported": "セーブデータを読み込みました",
+    "saveExportEmpty": "このゲームのセーブデータはありません",
+    "discSwapped": "ディスクを挿入しました: {name}",
+    "settingRestart": "設定を保存しました (リセット後に反映)",
+    "screenshotSaved": "スクリーンショットを保存しました",
+    "error": "エラー: {message}"
+  }
+}

@@ -1,0 +1,96 @@
+# Builds and publishes the static wasmemu distribution (player + stable and nightly core channels)
+# to GitHub Pages, and triggers emuforge.github.io so docs and live demos stay in sync.
+#
+# Dispatched automatically by forge's build-report.yml whenever any emulator cuts a new build,
+# on pushes to main, on a periodic schedule as a safety net, or manually via workflow_dispatch.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Verify i18n and unit tests
+        run: |
+          node tools/check-i18n.mjs
+          node --test tools/test.mjs
+      - name: Fetch stable and nightly WebAssembly cores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          chmod +x tools/fetch-cores.sh
+          tools/fetch-cores.sh fetched-cores
+      - name: Pack static distribution site
+        env:
+          WASMEMU_CNAME: ${{ vars.WASMEMU_CNAME }}
+        run: |
+          args=(--cores-dir fetched-cores --out dist/site --channel all)
+          if [ -n "$WASMEMU_CNAME" ]; then
+            args+=(--cname "$WASMEMU_CNAME")
+          fi
+          node tools/pack.mjs "${args[@]}"
+          du -sh dist/site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist/site
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Check publish app credentials
+        id: site-config
+        env:
+          APP_ID: ${{ secrets.EMUFORGE_PUBLISH_APP_ID }}
+          APP_KEY: ${{ secrets.EMUFORGE_PUBLISH_APP_KEY }}
+        run: |
+          if [ -n "$APP_ID" ] && [ -n "$APP_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Mint site publish token
+        id: site-token
+        if: ${{ steps.site-config.outputs.enabled == 'true' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.EMUFORGE_PUBLISH_APP_ID }}
+          private-key: ${{ secrets.EMUFORGE_PUBLISH_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.repository_owner }}.github.io
+      - name: Trigger emuforge.org publish
+        if: ${{ steps.site-token.outputs.token != '' }}
+        env:
+          GH_TOKEN: ${{ steps.site-token.outputs.token }}
+        run: |
+          target="$GITHUB_REPOSITORY_OWNER/$GITHUB_REPOSITORY_OWNER.github.io"
+          gh workflow run publish.yml -R "$target" || echo "::warning::Could not dispatch $target"

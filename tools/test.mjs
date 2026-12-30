@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { resolveCoreId, coreMeta, isDiscDescriptorName, pickPrimaryFile } from "../src/systems.mjs";
+import { classifySetting, groupSettings } from "../src/settings.mjs";
+import { createMemoryStorage } from "../src/storage.mjs";
+import { resolveLocale, SUPPORTED_LOCALES } from "../src/i18n.mjs";
+import { buildDefaultKeyMap, buildDefaultPadMap, sampleGamepad, createNavRepeater } from "../src/input.mjs";
+import { packWasmemu } from "./pack.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..");
+
+test("resolveCoreId maps friendly system aliases and accepts future core IDs", () => {
+  assert.equal(resolveCoreId("nes"), "nesemu");
+  assert.equal(resolveCoreId("SNES"), "snesemu");
+  assert.equal(resolveCoreId("ps1"), "ps1emu");
+  assert.equal(resolveCoreId("psx"), "ps1emu");
+  assert.equal(resolveCoreId("n64"), "n64emu");
+  assert.equal(resolveCoreId("nds"), "dsemu");
+  assert.equal(resolveCoreId("dc"), "dcemu");
+  assert.equal(resolveCoreId("dreamcast"), "dcemu");
+  assert.equal(resolveCoreId("genesis"), "mdemu");
+  assert.equal(resolveCoreId("segacd"), "mdemu");
+  assert.equal(resolveCoreId("futureemu"), "futureemu");
+  assert.equal(resolveCoreId("../bad"), null);
+  assert.equal(coreMeta("dcemu").requiresGpu, true);
+  assert.equal(coreMeta("n64emu").requiresGpu, true);
+  assert.equal(coreMeta("ps1emu").gpuPlugin, true);
+});
+
+test("multi-file helpers prefer disc descriptors over raw binary tracks", () => {
+  assert.equal(isDiscDescriptorName("Disc1.cue"), true);
+  assert.equal(isDiscDescriptorName("game.gdi"), true);
+  assert.equal(isDiscDescriptorName("game.chd"), true);
+  assert.equal(isDiscDescriptorName("track01.bin"), false);
+
+  const picked = pickPrimaryFile([
+    { name: "track01.bin" },
+    { name: "track02.bin" },
+    { name: "game.cue" },
+  ]);
+  assert.equal(picked.name, "game.cue");
+
+  const pickedM3u = pickPrimaryFile([
+    { name: "disc1.chd" },
+    { name: "multi.m3u" },
+  ]);
+  assert.equal(pickedM3u.name, "multi.m3u");
+});
+
+test("settings classifier groups flat core settings into UI categories", () => {
+  assert.equal(classifySetting({ id: "render_scale" }), "video");
+  assert.equal(classifySetting({ id: "msu1" }), "audio");
+  assert.equal(classifySetting({ id: "overclock" }), "enhancements");
+  assert.equal(classifySetting({ id: "rumble" }), "input");
+  assert.equal(classifySetting({ id: "region" }), "system");
+
+  const grouped = groupSettings([
+    { id: "region", kind: "choice" },
+    { id: "render_scale", kind: "choice" },
+    { id: "volume", kind: "range" },
+  ]);
+  assert.deepEqual(
+    grouped.map((g) => g.category),
+    ["video", "audio", "system"],
+  );
+});
+
+test("i18n resolves all 16 emuforge locales and splits Chinese subtags", () => {
+  assert.equal(SUPPORTED_LOCALES.length, 16);
+  assert.equal(resolveLocale("en-US"), "en");
+  assert.equal(resolveLocale("es-MX"), "es");
+  assert.equal(resolveLocale("pt-BR"), "pt");
+  assert.equal(resolveLocale("zh-Hans-CN"), "zh-CN");
+  assert.equal(resolveLocale("zh-Hant-TW"), "zh-TW");
+  assert.equal(resolveLocale("zh-HK"), "zh-TW");
+  assert.equal(resolveLocale("ja-JP"), "ja");
+  assert.equal(resolveLocale("ko-KR"), "ko");
+  assert.equal(resolveLocale("xx-YY"), null);
+});
+
+test("input engine maps buttons, analog sticks, triggers, menu chord, and 4-way nav", () => {
+  const buttons = [
+    { name: "Up", pad: "up" },
+    { name: "Down", pad: "down" },
+    { name: "Left", pad: "left" },
+    { name: "Right", pad: "right" },
+    { name: "B", pad: "south" },
+    { name: "A", pad: "east" },
+    { name: "L", pad: "l1" },
+    { name: "Start", pad: "start" },
+    { name: "Select", pad: "select" },
+  ];
+  const km = buildDefaultKeyMap(buttons);
+  assert.equal(km[0], "ArrowUp");
+  assert.equal(km[4], "KeyZ");
+  assert.equal(km[7], "Enter");
+
+  const pm = buildDefaultPadMap(buttons);
+  const pressed = (idxSet) =>
+    Array.from({ length: 17 }, (_, i) => ({ pressed: idxSet.has(i), value: idxSet.has(i) ? 1 : 0 }));
+
+  const sample = sampleGamepad(
+    {
+      connected: true,
+      mapping: "standard",
+      buttons: pressed(new Set([0, 8, 9])), // south + select + start -> menuChord
+      axes: [0.5, -0.75, 0, 0],
+    },
+    buttons,
+    pm,
+  );
+  assert.equal(sample.menuChord, true);
+  assert.ok((sample.buttons & (1 << 4)) !== 0); // B (south)
+  assert.ok((sample.buttons & (1 << 0)) !== 0); // Up from stick Y < -0.4
+  assert.ok(sample.axes[0] > 15000);
+  assert.ok(sample.axes[1] > 20000);
+
+  const rep = createNavRepeater({ initialMs: 300, repeatMs: 100 });
+  assert.deepEqual(rep.step({ down: true }, 0), ["down"]);
+  assert.deepEqual(rep.step({ down: true }, 150), []);
+  assert.deepEqual(rep.step({ down: true }, 300), ["down"]);
+  assert.deepEqual(rep.step({ down: true }, 400), ["down"]);
+});
+
+test("memory storage adapter persists battery saves, cards, save states, and prefs", async () => {
+  const store = createMemoryStorage();
+  await store.saveSave("ps1emu:abc", new Uint8Array([1, 2, 3, 4]));
+  assert.deepEqual(Array.from(await store.loadSave("ps1emu:abc")), [1, 2, 3, 4]);
+
+  await store.saveCard("ps1emu:abc", 0, new Uint8Array([9, 8]));
+  assert.deepEqual(Array.from(await store.loadCard("ps1emu:abc", 0)), [9, 8]);
+
+  await store.saveState("ps1emu:abc", 2, new Uint8Array([7, 7, 7]), { thumb: "data:image/jpeg;base64,AA==" });
+  const list = await store.listStates("ps1emu:abc");
+  assert.equal(list.length, 1);
+  assert.equal(list[0].slot, 2);
+  assert.equal(list[0].bytesLen, 3);
+  await store.deleteState("ps1emu:abc", 2);
+  assert.equal((await store.listStates("ps1emu:abc")).length, 0);
+
+  await store.savePrefs("core:ps1emu", { aspect: "4:3" });
+  assert.deepEqual(await store.loadPrefs("core:ps1emu"), { aspect: "4:3" });
+});
+
+test("packager builds stable and nightly channels, filtered bundles, and zip archives", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wasmemu-pack-test-"));
+  try {
+    const coresDir = path.join(tmp, "fetched");
+    const makeCore = (channel, id, hasGpu) => {
+      const dir = path.join(coresDir, channel, id);
+      fs.mkdirSync(dir, { recursive: true });
+      // Minimal valid empty WebAssembly module header + version
+      fs.writeFileSync(path.join(dir, `${id}.wasm`), Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]));
+      fs.writeFileSync(
+        path.join(dir, `${id}.json`),
+        JSON.stringify({
+          interface: "0.1",
+          emulator: { name: id, version: "0.1.0", commit: `${channel}-abc1234`, files: ["rom"] },
+          wasm: { license: "MPL-2.0", commit: `${channel}-abc1234` },
+        }),
+      );
+      if (hasGpu) {
+        fs.writeFileSync(path.join(dir, `${id}-gpu.mjs`), "export function register() {}\n");
+      }
+      fs.writeFileSync(path.join(dir, "COPYING"), "MPL-2.0\n");
+      fs.writeFileSync(path.join(dir, "ATTRIBUTION.md"), `# ${id}\n`);
+    };
+
+    makeCore("stable", "nesemu", false);
+    makeCore("stable", "ps1emu", true);
+    makeCore("nightly", "nesemu", false);
+    makeCore("nightly", "ps1emu", true);
+    makeCore("nightly", "dcemu", true);
+
+    const outSite = path.join(tmp, "site");
+    const outArchives = path.join(tmp, "archives");
+    const res = packWasmemu({
+      coresDir,
+      out: outSite,
+      channel: "all",
+      archives: outArchives,
+      version: "0.1.0-test",
+      cname: "wasmemu.emuforge.org",
+    });
+
+    assert.equal(res.channelsSummary.channels.stable.coreCount, 2);
+    assert.equal(res.channelsSummary.channels.nightly.coreCount, 3);
+    assert.equal(fs.readFileSync(path.join(outSite, "CNAME"), "utf8").trim(), "wasmemu.emuforge.org");
+
+    const nightlyManifest = JSON.parse(fs.readFileSync(path.join(outSite, "nightly", "manifest.json"), "utf8"));
+    assert.equal(nightlyManifest.cores.dcemu.gpuPlugin, "cores/dcemu/dcemu-gpu.mjs");
+    assert.equal(nightlyManifest.cores.dcemu.requiresGpu, true);
+    assert.equal(nightlyManifest.aliases.dc, "dcemu");
+    assert.equal(nightlyManifest.aliases.ps1, "ps1emu");
+
+    assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-player-0.1.0-test.zip")));
+    assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-bundle-stable-0.1.0-test.zip")));
+    assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-bundle-nightly-0.1.0-test.zip")));
+    assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-core-dcemu-nightly-0.1.0-test.zip")));
+
+    // Filtered single-core developer bundle
+    const filteredOut = path.join(tmp, "filtered");
+    const filtered = packWasmemu({
+      coresDir,
+      out: filteredOut,
+      channel: "nightly",
+      cores: "dc,ps1",
+    });
+    assert.equal(filtered.channelsSummary.channels.nightly.coreCount, 2);
+    assert.ok(!fs.existsSync(path.join(filteredOut, "nightly", "cores", "nesemu")));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("security and style hygiene: zero innerHTML and zero em dashes in src/ and docs/", () => {
+  const scan = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === "runtime") continue;
+        scan(full);
+      } else if (/\.(mjs|js|ts|css|json|md)$/.test(entry.name)) {
+        const text = fs.readFileSync(full, "utf8");
+        if (/\.(mjs|js)$/.test(entry.name)) {
+          assert.equal(/\.innerHTML\b/.test(text), false, `${full} must not use innerHTML`);
+        }
+        assert.equal(text.includes("\u2014"), false, `${full} must not contain em dashes`);
+      }
+    }
+  };
+  scan(path.join(REPO_ROOT, "src"));
+  scan(path.join(REPO_ROOT, "docs"));
+});

@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "Play {system}",
+    "subtitle": "Open a game file from your device or drop files here. Everything runs locally in your browser. No BIOS files are required.",
+    "multiFileHint": "For multi-file discs (.cue/.bin, .gdi) or companion files, select or drop all related files together.",
+    "openGame": "Open game",
+    "openFiles": "Open files",
+    "play": "Start game",
+    "loadingCore": "Loading core ({core})...",
+    "loadingGame": "Loading {name}...",
+    "starting": "Starting emulator...",
+    "audioUnlock": "Click or press any button to enable sound",
+    "discBuffering": "Streaming disc data...",
+    "requiresGpu": "This core ({core}) requires hardware WebGPU or WebGL2 acceleration, which is unavailable in this browser."
+  },
+  "hud": {
+    "menu": "Menu",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "fastForward": "Fast forward",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Emulator Menu",
+    "resume": "Resume",
+    "close": "Close",
+    "reset": "Reset",
+    "hardReset": "Power cycle",
+    "openAnother": "Open another game",
+    "swapDisc": "Swap disc",
+    "screenshot": "Screenshot",
+    "tabs": {
+      "quick": "Quick Actions",
+      "states": "Save States",
+      "saves": "Battery Saves",
+      "settings": "Core Settings",
+      "display": "Display & Audio",
+      "controls": "Controls",
+      "about": "About"
+    },
+    "navHint": "Navigate: Arrows / D-Pad | Confirm: Enter / A | Back: Esc / B | Tabs: L1 / R1"
+  },
+  "categories": {
+    "video": "Video",
+    "audio": "Audio",
+    "enhancements": "Enhancements",
+    "input": "Input",
+    "system": "System"
+  },
+  "settings": {
+    "none": "This core exposes no configurable settings.",
+    "appliesOnReset": "Applies after reset",
+    "resetDefaults": "Reset core settings",
+    "aspect": "Aspect ratio",
+    "aspectConsole": "Console default",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Stretch",
+    "integerScale": "Integer scaling",
+    "smoothFilter": "Smooth scaling",
+    "showStats": "Performance overlay",
+    "volume": "Volume",
+    "language": "Language",
+    "languageAuto": "Auto (browser)"
+  },
+  "states": {
+    "slot": "Slot {slot}",
+    "empty": "Empty",
+    "save": "Save",
+    "load": "Load",
+    "delete": "Delete",
+    "export": "Export file",
+    "import": "Import file"
+  },
+  "saves": {
+    "info": "Battery saves and memory cards are saved automatically to browser storage.",
+    "saveNow": "Save now",
+    "export": "Export save",
+    "import": "Import save"
+  },
+  "controls": {
+    "touchMode": "On-screen touch controls",
+    "touchAuto": "Auto",
+    "touchOn": "Always on",
+    "touchOff": "Off",
+    "touchOpacity": "Touch opacity",
+    "touchScale": "Touch scale",
+    "keyboard": "Keyboard bindings",
+    "gamepad": "Gamepad status",
+    "gamepadNone": "No gamepad connected",
+    "gamepadConnected": "Connected: {name}",
+    "pressKey": "Press any key...",
+    "remap": "Remap",
+    "resetControls": "Reset defaults",
+    "menuToggleHint": "Toggle menu: Esc / F1, Guide button, Start+Select, or on-screen Menu button."
+  },
+  "about": {
+    "core": "Core",
+    "version": "Version",
+    "backend": "Renderer",
+    "channel": "Channel",
+    "license": "License",
+    "noBios": "Built-in replacement firmware: no BIOS files required."
+  },
+  "toast": {
+    "savedSlot": "Saved state to slot {slot}",
+    "loadedSlot": "Loaded state from slot {slot}",
+    "deletedSlot": "Deleted state slot {slot}",
+    "batterySaved": "Battery save stored",
+    "saveImported": "Battery save imported",
+    "saveExportEmpty": "No battery save data for this game",
+    "discSwapped": "Inserted disc: {name}",
+    "settingRestart": "Setting saved (applies on reset)",
+    "screenshotSaved": "Screenshot downloaded",
+    "error": "Error: {message}"
+  }
+}

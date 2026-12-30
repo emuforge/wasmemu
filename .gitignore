@@ -1,0 +1,4 @@
+dist/
+fetched-cores/
+node_modules/
+*.tgz

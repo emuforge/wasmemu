@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "Jugar {system}",
+    "subtitle": "Abre un archivo de juego desde tu dispositivo o arrastra archivos aquí. Todo se ejecuta localmente en tu navegador. No se requieren archivos BIOS.",
+    "multiFileHint": "Para discos de varios archivos (.cue/.bin, .gdi) o archivos complementarios, selecciona o arrastra todos los archivos juntos.",
+    "openGame": "Abrir juego",
+    "openFiles": "Abrir archivos",
+    "play": "Iniciar juego",
+    "loadingCore": "Cargando núcleo ({core})...",
+    "loadingGame": "Cargando {name}...",
+    "starting": "Iniciando emulador...",
+    "audioUnlock": "Haz clic o pulsa cualquier botón para activar el sonido",
+    "discBuffering": "Transmitiendo datos del disco...",
+    "requiresGpu": "Este núcleo ({core}) requiere aceleración por hardware WebGPU o WebGL2, no disponible en este navegador."
+  },
+  "hud": {
+    "menu": "Menú",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
+    "fullscreen": "Pantalla completa",
+    "exitFullscreen": "Salir de pantalla completa",
+    "fastForward": "Avance rápido",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Menú del emulador",
+    "resume": "Reanudar",
+    "close": "Cerrar",
+    "reset": "Reiniciar",
+    "hardReset": "Reinicio completo",
+    "openAnother": "Abrir otro juego",
+    "swapDisc": "Cambiar disco",
+    "screenshot": "Captura de pantalla",
+    "tabs": {
+      "quick": "Acciones rápidas",
+      "states": "Estados guardados",
+      "saves": "Partidas guardadas",
+      "settings": "Ajustes del núcleo",
+      "display": "Pantalla y audio",
+      "controls": "Controles",
+      "about": "Acerca de"
+    },
+    "navHint": "Navegar: Flechas / Cruceta | Confirmar: Enter / A | Atrás: Esc / B | Pestañas: L1 / R1"
+  },
+  "categories": {
+    "video": "Vídeo",
+    "audio": "Audio",
+    "enhancements": "Mejoras",
+    "input": "Entrada",
+    "system": "Sistema"
+  },
+  "settings": {
+    "none": "Este núcleo no tiene ajustes configurables.",
+    "appliesOnReset": "Se aplica al reiniciar",
+    "resetDefaults": "Restablecer ajustes del núcleo",
+    "aspect": "Relación de aspecto",
+    "aspectConsole": "Consola por defecto",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Estirar",
+    "integerScale": "Escalado entero",
+    "smoothFilter": "Escalado suave",
+    "showStats": "Indicador de rendimiento",
+    "volume": "Volumen",
+    "language": "Idioma",
+    "languageAuto": "Automático (navegador)"
+  },
+  "states": {
+    "slot": "Ranura {slot}",
+    "empty": "Vacía",
+    "save": "Guardar",
+    "load": "Cargar",
+    "delete": "Eliminar",
+    "export": "Exportar archivo",
+    "import": "Importar archivo"
+  },
+  "saves": {
+    "info": "Las partidas de batería y tarjetas de memoria se guardan automáticamente en el navegador.",
+    "saveNow": "Guardar ahora",
+    "export": "Exportar partida",
+    "import": "Importar partida"
+  },
+  "controls": {
+    "touchMode": "Controles táctiles en pantalla",
+    "touchAuto": "Automático",
+    "touchOn": "Siempre visibles",
+    "touchOff": "Desactivados",
+    "touchOpacity": "Opacidad táctil",
+    "touchScale": "Escala táctil",
+    "keyboard": "Asignaciones de teclado",
+    "gamepad": "Estado del mando",
+    "gamepadNone": "Ningún mando conectado",
+    "gamepadConnected": "Conectado: {name}",
+    "pressKey": "Pulsa una tecla...",
+    "remap": "Reasignar",
+    "resetControls": "Restablecer controles",
+    "menuToggleHint": "Abrir menú: Esc / F1, botón Guía, Start+Select o el botón Menú en pantalla."
+  },
+  "about": {
+    "core": "Núcleo",
+    "version": "Versión",
+    "backend": "Renderizador",
+    "channel": "Canal",
+    "license": "Licencia",
+    "noBios": "Firmware de reemplazo integrado: no se requieren archivos BIOS."
+  },
+  "toast": {
+    "savedSlot": "Estado guardado en la ranura {slot}",
+    "loadedSlot": "Estado cargado desde la ranura {slot}",
+    "deletedSlot": "Ranura de estado {slot} eliminada",
+    "batterySaved": "Partida guardada",
+    "saveImported": "Partida importada",
+    "saveExportEmpty": "No hay datos de partida para este juego",
+    "discSwapped": "Disco insertado: {name}",
+    "settingRestart": "Ajuste guardado (se aplica al reiniciar)",
+    "screenshotSaved": "Captura descargada",
+    "error": "Error: {message}"
+  }
+}

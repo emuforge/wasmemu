@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "{system} 플레이",
+    "subtitle": "기기에서 게임 파일을 열거나 여기에 놓으세요. 모든 실행은 브라우저에서 로컬로 처리됩니다. BIOS 파일은 필요하지 않습니다.",
+    "multiFileHint": "다중 파일 디스크 (.cue/.bin, .gdi) 또는 보조 파일은 관련 파일을 모두 함께 선택하거나 놓으세요.",
+    "openGame": "게임 열기",
+    "openFiles": "파일 열기",
+    "play": "게임 시작",
+    "loadingCore": "코어 불러오는 중 ({core})...",
+    "loadingGame": "{name} 불러오는 중...",
+    "starting": "에뮬레이터 시작 중...",
+    "audioUnlock": "소리를 켜려면 클릭하거나 아무 버튼이나 누르세요",
+    "discBuffering": "디스크 데이터 스트리밍 중...",
+    "requiresGpu": "이 코어 ({core})는 하드웨어 WebGPU 또는 WebGL2 가속이 필요하지만 현재 브라우저에서 사용할 수 없습니다."
+  },
+  "hud": {
+    "menu": "메뉴",
+    "mute": "음소거",
+    "unmute": "음소거 해제",
+    "fullscreen": "전체 화면",
+    "exitFullscreen": "전체 화면 종료",
+    "fastForward": "빨리 감기",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "에뮬레이터 메뉴",
+    "resume": "계속하기",
+    "close": "닫기",
+    "reset": "재설정",
+    "hardReset": "전원 재시작",
+    "openAnother": "다른 게임 열기",
+    "swapDisc": "디스크 교체",
+    "screenshot": "스크린샷",
+    "tabs": {
+      "quick": "빠른 작업",
+      "states": "상태 저장",
+      "saves": "배터리 저장",
+      "settings": "코어 설정",
+      "display": "화면 및 오디오",
+      "controls": "컨트롤",
+      "about": "정보"
+    },
+    "navHint": "이동: 방향키 / D-패드 | 확인: Enter / A | 뒤로: Esc / B | 탭: L1 / R1"
+  },
+  "categories": {
+    "video": "비디오",
+    "audio": "오디오",
+    "enhancements": "향상 기능",
+    "input": "입력",
+    "system": "시스템"
+  },
+  "settings": {
+    "none": "이 코어에는 설정 항목이 없습니다.",
+    "appliesOnReset": "재설정 후 적용",
+    "resetDefaults": "코어 설정 초기화",
+    "aspect": "화면 비율",
+    "aspectConsole": "콘솔 기본값",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "늘리기",
+    "integerScale": "정수 배율",
+    "smoothFilter": "부드러운 스케일링",
+    "showStats": "성능 오버레이",
+    "volume": "음량",
+    "language": "언어",
+    "languageAuto": "자동 (브라우저)"
+  },
+  "states": {
+    "slot": "슬롯 {slot}",
+    "empty": "비어 있음",
+    "save": "저장",
+    "load": "불러오기",
+    "delete": "삭제",
+    "export": "파일 내보내기",
+    "import": "파일 가져오기"
+  },
+  "saves": {
+    "info": "배터리 저장과 메모리 카드는 브라우저 저장소에 자동으로 보관됩니다.",
+    "saveNow": "지금 저장",
+    "export": "저장 내보내기",
+    "import": "저장 가져오기"
+  },
+  "controls": {
+    "touchMode": "화면 터치 컨트롤",
+    "touchAuto": "자동",
+    "touchOn": "항상 켜기",
+    "touchOff": "끄기",
+    "touchOpacity": "터치 투명도",
+    "touchScale": "터치 크기",
+    "keyboard": "키보드 매핑",
+    "gamepad": "게임패드 상태",
+    "gamepadNone": "연결된 게임패드 없음",
+    "gamepadConnected": "연결됨: {name}",
+    "pressKey": "키를 누르세요...",
+    "remap": "변경",
+    "resetControls": "기본값 복원",
+    "menuToggleHint": "메뉴 열기: Esc / F1, 가이드 버튼, Start+Select 또는 화면의 메뉴 버튼."
+  },
+  "about": {
+    "core": "코어",
+    "version": "버전",
+    "backend": "렌더러",
+    "channel": "채널",
+    "license": "라이선스",
+    "noBios": "내장 대체 펌웨어: BIOS 파일이 필요하지 않습니다."
+  },
+  "toast": {
+    "savedSlot": "슬롯 {slot}에 상태를 저장했습니다",
+    "loadedSlot": "슬롯 {slot}에서 상태를 불러왔습니다",
+    "deletedSlot": "슬롯 {slot}을 삭제했습니다",
+    "batterySaved": "배터리 저장이 완료되었습니다",
+    "saveImported": "저장 데이터를 가져왔습니다",
+    "saveExportEmpty": "이 게임의 배터리 저장 데이터가 없습니다",
+    "discSwapped": "디스크 삽입됨: {name}",
+    "settingRestart": "설정이 저장되었습니다 (재설정 후 적용)",
+    "screenshotSaved": "스크린샷이 다운로드되었습니다",
+    "error": "오류: {message}"
+  }
+}

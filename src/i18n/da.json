@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "Spil {system}",
+    "subtitle": "Åbn en spilfil fra din enhed eller slip filer her. Alt kører lokalt i din browser. Ingen BIOS-filer kræves.",
+    "multiFileHint": "For diske med flere filer (.cue/.bin, .gdi) eller tilhørende filer skal du vælge eller slippe alle filer sammen.",
+    "openGame": "Åbn spil",
+    "openFiles": "Åbn filer",
+    "play": "Start spil",
+    "loadingCore": "Indlæser kerne ({core})...",
+    "loadingGame": "Indlæser {name}...",
+    "starting": "Starter emulator...",
+    "audioUnlock": "Klik eller tryk på en knap for at slå lyd til",
+    "discBuffering": "Streamer diskdata...",
+    "requiresGpu": "Denne kerne ({core}) kræver hardware-WebGPU eller WebGL2, som ikke er tilgængelig i denne browser."
+  },
+  "hud": {
+    "menu": "Menu",
+    "mute": "Lydløs",
+    "unmute": "Lyd til",
+    "fullscreen": "Fuld skærm",
+    "exitFullscreen": "Afslut fuld skærm",
+    "fastForward": "Spol frem",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Emulatormenu",
+    "resume": "Genoptag",
+    "close": "Luk",
+    "reset": "Nulstil",
+    "hardReset": "Genstart strøm",
+    "openAnother": "Åbn et andet spil",
+    "swapDisc": "Skift disk",
+    "screenshot": "Skærmbillede",
+    "tabs": {
+      "quick": "Hurtige handlinger",
+      "states": "Gemte tilstande",
+      "saves": "Spilgemninger",
+      "settings": "Kerneindstillinger",
+      "display": "Skærm og lyd",
+      "controls": "Styring",
+      "about": "Om"
+    },
+    "navHint": "Naviger: Pile / D-pad | Bekræft: Enter / A | Tilbage: Esc / B | Faner: L1 / R1"
+  },
+  "categories": {
+    "video": "Video",
+    "audio": "Lyd",
+    "enhancements": "Forbedringer",
+    "input": "Input",
+    "system": "System"
+  },
+  "settings": {
+    "none": "Denne kerne har ingen konfigurerbare indstillinger.",
+    "appliesOnReset": "Gælder efter nulstilling",
+    "resetDefaults": "Nulstil kerneindstillinger",
+    "aspect": "Billedformat",
+    "aspectConsole": "Konsolstandard",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Stræk",
+    "integerScale": "Heltalsskalering",
+    "smoothFilter": "Blød skalering",
+    "showStats": "Ydeevne-overlay",
+    "volume": "Lydstyrke",
+    "language": "Sprog",
+    "languageAuto": "Automatisk (browser)"
+  },
+  "states": {
+    "slot": "Plads {slot}",
+    "empty": "Tom",
+    "save": "Gem",
+    "load": "Indlæs",
+    "delete": "Slet",
+    "export": "Eksporter fil",
+    "import": "Importer fil"
+  },
+  "saves": {
+    "info": "Batterigemninger og hukommelseskort gemmes automatisk i browseren.",
+    "saveNow": "Gem nu",
+    "export": "Eksporter gemning",
+    "import": "Importer gemning"
+  },
+  "controls": {
+    "touchMode": "Touch-styring på skærmen",
+    "touchAuto": "Automatisk",
+    "touchOn": "Altid til",
+    "touchOff": "Fra",
+    "touchOpacity": "Touch-gennemsigtighed",
+    "touchScale": "Touch-størrelse",
+    "keyboard": "Tastaturgenveje",
+    "gamepad": "Gamepad-status",
+    "gamepadNone": "Ingen gamepad tilsluttet",
+    "gamepadConnected": "Tilsluttet: {name}",
+    "pressKey": "Tryk på en tast...",
+    "remap": "Ændr",
+    "resetControls": "Gendan standarder",
+    "menuToggleHint": "Åbn menu: Esc / F1, Guide-knap, Start+Select eller Menu-knappen på skærmen."
+  },
+  "about": {
+    "core": "Kerne",
+    "version": "Version",
+    "backend": "Renderer",
+    "channel": "Kanal",
+    "license": "Licens",
+    "noBios": "Indbygget erstatningsfirmware: ingen BIOS-filer kræves."
+  },
+  "toast": {
+    "savedSlot": "Tilstand gemt på plads {slot}",
+    "loadedSlot": "Tilstand indlæst fra plads {slot}",
+    "deletedSlot": "Tilstandsplads {slot} slettet",
+    "batterySaved": "Spilgemning gemt",
+    "saveImported": "Spilgemning importeret",
+    "saveExportEmpty": "Ingen gemmedata for dette spil",
+    "discSwapped": "Disk indsat: {name}",
+    "settingRestart": "Indstilling gemt (gælder efter nulstilling)",
+    "screenshotSaved": "Skærmbillede hentet",
+    "error": "Fejl: {message}"
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "{system} spelen",
+    "subtitle": "Open een spelbestand vanaf je apparaat of sleep bestanden hierheen. Alles draait lokaal in je browser. Geen BIOS-bestanden nodig.",
+    "multiFileHint": "Selecteer of sleep voor schijven met meerdere bestanden (.cue/.bin, .gdi) alle bijbehorende bestanden samen.",
+    "openGame": "Spel openen",
+    "openFiles": "Bestanden openen",
+    "play": "Spel starten",
+    "loadingCore": "Core laden ({core})...",
+    "loadingGame": "{name} laden...",
+    "starting": "Emulator starten...",
+    "audioUnlock": "Klik of druk op een knop voor geluid",
+    "discBuffering": "Schijfgegevens streamen...",
+    "requiresGpu": "Deze core ({core}) vereist hardware WebGPU of WebGL2, wat niet beschikbaar is in deze browser."
+  },
+  "hud": {
+    "menu": "Menu",
+    "mute": "Dempen",
+    "unmute": "Geluid aan",
+    "fullscreen": "Volledig scherm",
+    "exitFullscreen": "Volledig scherm verlaten",
+    "fastForward": "Vooruitspoelen",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Emulator-menu",
+    "resume": "Hervatten",
+    "close": "Sluiten",
+    "reset": "Resetten",
+    "hardReset": "Opnieuw opstarten",
+    "openAnother": "Ander spel openen",
+    "swapDisc": "Schijf wisselen",
+    "screenshot": "Schermafbeelding",
+    "tabs": {
+      "quick": "Snelle acties",
+      "states": "Savestates",
+      "saves": "Opslagbestanden",
+      "settings": "Core-instellingen",
+      "display": "Beeld en audio",
+      "controls": "Besturing",
+      "about": "Over"
+    },
+    "navHint": "Navigeren: Pijltjes / D-pad | Bevestigen: Enter / A | Terug: Esc / B | Tabbladen: L1 / R1"
+  },
+  "categories": {
+    "video": "Video",
+    "audio": "Audio",
+    "enhancements": "Verbeteringen",
+    "input": "Invoer",
+    "system": "Systeem"
+  },
+  "settings": {
+    "none": "Deze core heeft geen instelbare opties.",
+    "appliesOnReset": "Actief na reset",
+    "resetDefaults": "Core-instellingen resetten",
+    "aspect": "Beeldverhouding",
+    "aspectConsole": "Consolestandaard",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Uitrekken",
+    "integerScale": "Gehele schaling",
+    "smoothFilter": "Vloeiende schaling",
+    "showStats": "Prestatie-overlay",
+    "volume": "Volume",
+    "language": "Taal",
+    "languageAuto": "Automatisch (browser)"
+  },
+  "states": {
+    "slot": "Slot {slot}",
+    "empty": "Leeg",
+    "save": "Opslaan",
+    "load": "Laden",
+    "delete": "Verwijderen",
+    "export": "Bestand exporteren",
+    "import": "Bestand importeren"
+  },
+  "saves": {
+    "info": "Batterij-opslag en geheugenkaarten worden automatisch in de browser opgeslagen.",
+    "saveNow": "Nu opslaan",
+    "export": "Opslag exporteren",
+    "import": "Opslag importeren"
+  },
+  "controls": {
+    "touchMode": "Touch-besturing op scherm",
+    "touchAuto": "Automatisch",
+    "touchOn": "Altijd aan",
+    "touchOff": "Uit",
+    "touchOpacity": "Touch-dekking",
+    "touchScale": "Touch-grootte",
+    "keyboard": "Toetsenbordtoetsen",
+    "gamepad": "Gamepad-status",
+    "gamepadNone": "Geen gamepad verbonden",
+    "gamepadConnected": "Verbonden: {name}",
+    "pressKey": "Druk op een toets...",
+    "remap": "Wijzigen",
+    "resetControls": "Standaard herstellen",
+    "menuToggleHint": "Menu openen: Esc / F1, Guide-knop, Start+Select of Menu-knop op scherm."
+  },
+  "about": {
+    "core": "Core",
+    "version": "Versie",
+    "backend": "Renderer",
+    "channel": "Kanaal",
+    "license": "Licentie",
+    "noBios": "Ingebouwde vervangende firmware: geen BIOS-bestanden vereist."
+  },
+  "toast": {
+    "savedSlot": "State opgeslagen in slot {slot}",
+    "loadedSlot": "State geladen uit slot {slot}",
+    "deletedSlot": "Stateslot {slot} verwijderd",
+    "batterySaved": "Opslag bewaard",
+    "saveImported": "Opslag geïmporteerd",
+    "saveExportEmpty": "Geen opslaggegevens voor dit spel",
+    "discSwapped": "Schijf geplaatst: {name}",
+    "settingRestart": "Instelling opgeslagen (actief na reset)",
+    "screenshotSaved": "Schermafbeelding gedownload",
+    "error": "Fout: {message}"
+  }
+}

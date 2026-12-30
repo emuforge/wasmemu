@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "Chơi {system}",
+    "subtitle": "Mở tệp trò chơi từ thiết bị của bạn hoặc thả tệp vào đây. Mọi thứ chạy cục bộ trong trình duyệt. Không cần tệp BIOS.",
+    "multiFileHint": "Với đĩa nhiều tệp (.cue/.bin, .gdi) hoặc tệp đi kèm, hãy chọn hoặc thả tất cả tệp liên quan cùng lúc.",
+    "openGame": "Mở trò chơi",
+    "openFiles": "Mở tệp",
+    "play": "Bắt đầu chơi",
+    "loadingCore": "Đang tải lõi ({core})...",
+    "loadingGame": "Đang tải {name}...",
+    "starting": "Đang khởi động trình giả lập...",
+    "audioUnlock": "Nhấp hoặc nhấn nút bất kỳ để bật âm thanh",
+    "discBuffering": "Đang phát dữ liệu đĩa...",
+    "requiresGpu": "Lõi này ({core}) yêu cầu tăng tốc phần cứng WebGPU hoặc WebGL2, không khả dụng trên trình duyệt này."
+  },
+  "hud": {
+    "menu": "Menu",
+    "mute": "Tắt tiếng",
+    "unmute": "Bật tiếng",
+    "fullscreen": "Toàn màn hình",
+    "exitFullscreen": "Thoát toàn màn hình",
+    "fastForward": "Tua nhanh",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Menu trình giả lập",
+    "resume": "Tiếp tục",
+    "close": "Đóng",
+    "reset": "Đặt lại",
+    "hardReset": "Khởi động lại hoàn toàn",
+    "openAnother": "Mở trò chơi khác",
+    "swapDisc": "Đổi đĩa",
+    "screenshot": "Chụp màn hình",
+    "tabs": {
+      "quick": "Thao tác nhanh",
+      "states": "Trạng thái lưu",
+      "saves": "Dữ liệu lưu",
+      "settings": "Cài đặt lõi",
+      "display": "Hiển thị & Âm thanh",
+      "controls": "Điều khiển",
+      "about": "Giới thiệu"
+    },
+    "navHint": "Điều hướng: Mũi tên / D-Pad | Xác nhận: Enter / A | Quay lại: Esc / B | Tab: L1 / R1"
+  },
+  "categories": {
+    "video": "Hình ảnh",
+    "audio": "Âm thanh",
+    "enhancements": "Cải tiến",
+    "input": "Đầu vào",
+    "system": "Hệ thống"
+  },
+  "settings": {
+    "none": "Lõi này không có cài đặt tùy chỉnh.",
+    "appliesOnReset": "Áp dụng sau khi đặt lại",
+    "resetDefaults": "Đặt lại cài đặt lõi",
+    "aspect": "Tỷ lệ khung hình",
+    "aspectConsole": "Mặc định máy",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Kéo giãn",
+    "integerScale": "Tỷ lệ nguyên",
+    "smoothFilter": "Làm mịn hình",
+    "showStats": "Lớp phủ hiệu năng",
+    "volume": "Âm lượng",
+    "language": "Ngôn ngữ",
+    "languageAuto": "Tự động (trình duyệt)"
+  },
+  "states": {
+    "slot": "Ô {slot}",
+    "empty": "Trống",
+    "save": "Lưu",
+    "load": "Tải",
+    "delete": "Xóa",
+    "export": "Xuất tệp",
+    "import": "Nhập tệp"
+  },
+  "saves": {
+    "info": "Dữ liệu lưu pin và thẻ nhớ được lưu tự động trong trình duyệt.",
+    "saveNow": "Lưu ngay",
+    "export": "Xuất dữ liệu lưu",
+    "import": "Nhập dữ liệu lưu"
+  },
+  "controls": {
+    "touchMode": "Điều khiển cảm ứng trên màn hình",
+    "touchAuto": "Tự động",
+    "touchOn": "Luôn bật",
+    "touchOff": "Tắt",
+    "touchOpacity": "Độ mờ cảm ứng",
+    "touchScale": "Tỷ lệ cảm ứng",
+    "keyboard": "Phím bàn phím",
+    "gamepad": "Trạng thái tay cầm",
+    "gamepadNone": "Chưa kết nối tay cầm",
+    "gamepadConnected": "Đã kết nối: {name}",
+    "pressKey": "Nhấn một phím...",
+    "remap": "Gán lại",
+    "resetControls": "Khôi phục mặc định",
+    "menuToggleHint": "Mở menu: Esc / F1, nút Guide, Start+Select hoặc nút Menu trên màn hình."
+  },
+  "about": {
+    "core": "Lõi",
+    "version": "Phiên bản",
+    "backend": "Trình kết xuất",
+    "channel": "Kênh",
+    "license": "Giấy phép",
+    "noBios": "Firmware thay thế tích hợp: không cần tệp BIOS."
+  },
+  "toast": {
+    "savedSlot": "Đã lưu trạng thái vào ô {slot}",
+    "loadedSlot": "Đã tải trạng thái từ ô {slot}",
+    "deletedSlot": "Đã xóa ô trạng thái {slot}",
+    "batterySaved": "Đã lưu dữ liệu trò chơi",
+    "saveImported": "Đã nhập dữ liệu lưu",
+    "saveExportEmpty": "Không có dữ liệu lưu cho trò chơi này",
+    "discSwapped": "Đã đưa đĩa vào: {name}",
+    "settingRestart": "Đã lưu cài đặt (áp dụng khi đặt lại)",
+    "screenshotSaved": "Đã tải ảnh chụp màn hình",
+    "error": "Lỗi: {message}"
+  }
+}

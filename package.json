@@ -1,0 +1,53 @@
+{
+  "name": "@emuforge/wasmemu",
+  "version": "0.1.0",
+  "description": "Embeddable WebAssembly emulator player and packager for emuforge cores (2D, 3D WebGPU/WebGL2, multi-file discs, zero BIOS required).",
+  "license": "MPL-2.0",
+  "type": "module",
+  "main": "./src/wasmemu.mjs",
+  "types": "./src/wasmemu.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/wasmemu.d.ts",
+      "import": "./src/wasmemu.mjs"
+    },
+    "./systems": "./src/systems.mjs",
+    "./storage": "./src/storage.mjs",
+    "./i18n": "./src/i18n.mjs",
+    "./runtime/wasm": "./src/runtime/emuforge-wasm.mjs",
+    "./runtime/gpu": "./src/runtime/emuforge-gpu.mjs",
+    "./runtime/worker": "./src/runtime/emuforge-worker.mjs"
+  },
+  "bin": {
+    "wasmemu-pack": "./tools/pack.mjs"
+  },
+  "files": [
+    "src/",
+    "tools/pack.mjs",
+    "COPYING",
+    "ATTRIBUTION.md",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test tools/test.mjs",
+    "check:i18n": "node tools/check-i18n.mjs",
+    "pack": "node tools/pack.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/emuforge/wasmemu.git"
+  },
+  "homepage": "https://emuforge.org/web/",
+  "keywords": [
+    "emuforge",
+    "emulator",
+    "webassembly",
+    "wasm",
+    "webgpu",
+    "webgl2",
+    "embed"
+  ]
+}

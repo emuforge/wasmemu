@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "遊玩 {system}",
+    "subtitle": "從裝置開啟遊戲檔案或將檔案拖放到此處。所有運算皆在瀏覽器本機執行。不需要任何 BIOS 檔案。",
+    "multiFileHint": "對於多檔案光碟 (.cue/.bin, .gdi) 或附加檔案，請一併選取或拖放所有相關檔案。",
+    "openGame": "開啟遊戲",
+    "openFiles": "開啟檔案",
+    "play": "開始遊戲",
+    "loadingCore": "正在載入核心 ({core})...",
+    "loadingGame": "正在載入 {name}...",
+    "starting": "正在啟動模擬器...",
+    "audioUnlock": "點擊或按任意鍵以啟用音效",
+    "discBuffering": "正在串流讀取光碟資料...",
+    "requiresGpu": "此核心 ({core}) 需要硬體 WebGPU 或 WebGL2 加速，但目前瀏覽器無法使用。"
+  },
+  "hud": {
+    "menu": "選單",
+    "mute": "靜音",
+    "unmute": "取消靜音",
+    "fullscreen": "全螢幕",
+    "exitFullscreen": "結束全螢幕",
+    "fastForward": "快轉",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "模擬器選單",
+    "resume": "繼續遊戲",
+    "close": "關閉",
+    "reset": "重設",
+    "hardReset": "硬重啟",
+    "openAnother": "開啟其他遊戲",
+    "swapDisc": "更換光碟",
+    "screenshot": "螢幕截圖",
+    "tabs": {
+      "quick": "快速操作",
+      "states": "即時存檔",
+      "saves": "電池存檔",
+      "settings": "核心設定",
+      "display": "畫面與音訊",
+      "controls": "控制",
+      "about": "關於"
+    },
+    "navHint": "導覽: 方向鍵 / 十字鍵 | 確認: Enter / A | 返回: Esc / B | 分頁: L1 / R1"
+  },
+  "categories": {
+    "video": "視訊",
+    "audio": "音訊",
+    "enhancements": "強化功能",
+    "input": "輸入",
+    "system": "系統"
+  },
+  "settings": {
+    "none": "此核心沒有可設定選項。",
+    "appliesOnReset": "重設後生效",
+    "resetDefaults": "重設核心設定",
+    "aspect": "長寬比",
+    "aspectConsole": "主機預設",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "延展",
+    "integerScale": "整數倍縮放",
+    "smoothFilter": "平滑縮放",
+    "showStats": "效能資訊疊層",
+    "volume": "音量",
+    "language": "語言",
+    "languageAuto": "自動 (瀏覽器)"
+  },
+  "states": {
+    "slot": "欄位 {slot}",
+    "empty": "空",
+    "save": "儲存",
+    "load": "讀取",
+    "delete": "刪除",
+    "export": "匯出檔案",
+    "import": "匯入檔案"
+  },
+  "saves": {
+    "info": "電池存檔與記憶卡會自動儲存至瀏覽器儲存空間。",
+    "saveNow": "立即儲存",
+    "export": "匯出存檔",
+    "import": "匯入存檔"
+  },
+  "controls": {
+    "touchMode": "螢幕觸控按鍵",
+    "touchAuto": "自動",
+    "touchOn": "永遠開啟",
+    "touchOff": "關閉",
+    "touchOpacity": "觸控透明度",
+    "touchScale": "觸控縮放",
+    "keyboard": "鍵盤按鍵",
+    "gamepad": "手把狀態",
+    "gamepadNone": "未連接手把",
+    "gamepadConnected": "已連接: {name}",
+    "pressKey": "請按任意鍵...",
+    "remap": "重設按鍵",
+    "resetControls": "恢復預設值",
+    "menuToggleHint": "開啟選單: Esc / F1、導覽鍵、Start+Select 或螢幕上的選單按鈕。"
+  },
+  "about": {
+    "core": "核心",
+    "version": "版本",
+    "backend": "算繪器",
+    "channel": "頻道",
+    "license": "授權條款",
+    "noBios": "內建替代韌體: 不需要任何 BIOS 檔案。"
+  },
+  "toast": {
+    "savedSlot": "已將即時存檔儲存至欄位 {slot}",
+    "loadedSlot": "已從欄位 {slot} 讀取即時存檔",
+    "deletedSlot": "已刪除欄位 {slot}",
+    "batterySaved": "電池存檔已儲存",
+    "saveImported": "存檔已匯入",
+    "saveExportEmpty": "此遊戲沒有電池存檔資料",
+    "discSwapped": "已放入光碟: {name}",
+    "settingRestart": "設定已儲存 (重設後生效)",
+    "screenshotSaved": "已下載螢幕截圖",
+    "error": "錯誤: {message}"
+  }
+}

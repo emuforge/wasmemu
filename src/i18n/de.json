@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "{system} spielen",
+    "subtitle": "Öffne eine Spieldatei von deinem Gerät oder ziehe Dateien hierher. Alles läuft lokal im Browser. Es werden keine BIOS-Dateien benötigt.",
+    "multiFileHint": "Für mehrteilige Discs (.cue/.bin, .gdi) oder Begleitdateien alle zugehörigen Dateien gemeinsam auswählen oder ablegen.",
+    "openGame": "Spiel öffnen",
+    "openFiles": "Dateien öffnen",
+    "play": "Spiel starten",
+    "loadingCore": "Lade Kern ({core})...",
+    "loadingGame": "Lade {name}...",
+    "starting": "Starte Emulator...",
+    "audioUnlock": "Klicken oder Taste drücken, um Ton zu aktivieren",
+    "discBuffering": "Disc-Daten werden gestreamt...",
+    "requiresGpu": "Dieser Kern ({core}) benötigt Hardware-WebGPU oder WebGL2, was in diesem Browser nicht verfügbar ist."
+  },
+  "hud": {
+    "menu": "Menü",
+    "mute": "Stumm",
+    "unmute": "Ton an",
+    "fullscreen": "Vollbild",
+    "exitFullscreen": "Vollbild beenden",
+    "fastForward": "Vorspulen",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Emulator-Menü",
+    "resume": "Fortsetzen",
+    "close": "Schließen",
+    "reset": "Zurücksetzen",
+    "hardReset": "Kaltstart",
+    "openAnother": "Anderes Spiel öffnen",
+    "swapDisc": "Disc wechseln",
+    "screenshot": "Bildschirmfoto",
+    "tabs": {
+      "quick": "Schnellaktionen",
+      "states": "Spielstände",
+      "saves": "Speicherdaten",
+      "settings": "Kern-Optionen",
+      "display": "Anzeige & Audio",
+      "controls": "Steuerung",
+      "about": "Über"
+    },
+    "navHint": "Navigation: Pfeile / Steuerkreuz | Bestätigen: Enter / A | Zurück: Esc / B | Tabs: L1 / R1"
+  },
+  "categories": {
+    "video": "Video",
+    "audio": "Audio",
+    "enhancements": "Verbesserungen",
+    "input": "Eingabe",
+    "system": "System"
+  },
+  "settings": {
+    "none": "Dieser Kern bietet keine konfigurierbaren Optionen.",
+    "appliesOnReset": "Wirkt nach Neustart",
+    "resetDefaults": "Kern-Optionen zurücksetzen",
+    "aspect": "Seitenverhältnis",
+    "aspectConsole": "Konsolenstandard",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Strecken",
+    "integerScale": "Ganzzahlige Skalierung",
+    "smoothFilter": "Weiche Skalierung",
+    "showStats": "Leistungsanzeige",
+    "volume": "Lautstärke",
+    "language": "Sprache",
+    "languageAuto": "Automatisch (Browser)"
+  },
+  "states": {
+    "slot": "Platz {slot}",
+    "empty": "Leer",
+    "save": "Speichern",
+    "load": "Laden",
+    "delete": "Löschen",
+    "export": "Datei exportieren",
+    "import": "Datei importieren"
+  },
+  "saves": {
+    "info": "Batteriespeicher und Speicherkarten werden automatisch im Browser gespeichert.",
+    "saveNow": "Jetzt speichern",
+    "export": "Speicher exportieren",
+    "import": "Speicher importieren"
+  },
+  "controls": {
+    "touchMode": "Touch-Steuerung auf dem Bildschirm",
+    "touchAuto": "Automatisch",
+    "touchOn": "Immer an",
+    "touchOff": "Aus",
+    "touchOpacity": "Touch-Deckkraft",
+    "touchScale": "Touch-Größe",
+    "keyboard": "Tastaturbelegung",
+    "gamepad": "Gamepad-Status",
+    "gamepadNone": "Kein Gamepad verbunden",
+    "gamepadConnected": "Verbunden: {name}",
+    "pressKey": "Taste drücken...",
+    "remap": "Ändern",
+    "resetControls": "Standard wiederherstellen",
+    "menuToggleHint": "Menü öffnen: Esc / F1, Guide-Taste, Start+Select oder Menü-Schaltfläche."
+  },
+  "about": {
+    "core": "Kern",
+    "version": "Version",
+    "backend": "Renderer",
+    "channel": "Kanal",
+    "license": "Lizenz",
+    "noBios": "Integrierte Ersatz-Firmware: keine BIOS-Dateien erforderlich."
+  },
+  "toast": {
+    "savedSlot": "Spielstand auf Platz {slot} gespeichert",
+    "loadedSlot": "Spielstand von Platz {slot} geladen",
+    "deletedSlot": "Spielstandplatz {slot} gelöscht",
+    "batterySaved": "Speicherdaten gesichert",
+    "saveImported": "Speicherdaten importiert",
+    "saveExportEmpty": "Keine Speicherdaten für dieses Spiel vorhanden",
+    "discSwapped": "Disc eingelegt: {name}",
+    "settingRestart": "Option gespeichert (wirkt nach Neustart)",
+    "screenshotSaved": "Bildschirmfoto heruntergeladen",
+    "error": "Fehler: {message}"
+  }
+}

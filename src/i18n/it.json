@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "Gioca a {system}",
+    "subtitle": "Apri un file di gioco dal tuo dispositivo o trascina i file qui. Tutto gira localmente nel browser. Non sono richiesti file BIOS.",
+    "multiFileHint": "Per dischi multi-file (.cue/.bin, .gdi) o file aggiuntivi, seleziona o trascina tutti i file insieme.",
+    "openGame": "Apri gioco",
+    "openFiles": "Apri file",
+    "play": "Avvia gioco",
+    "loadingCore": "Caricamento core ({core})...",
+    "loadingGame": "Caricamento di {name}...",
+    "starting": "Avvio dell'emulatore...",
+    "audioUnlock": "Clicca o premi un pulsante per attivare l'audio",
+    "discBuffering": "Streaming dati disco...",
+    "requiresGpu": "Questo core ({core}) richiede l'accelerazione hardware WebGPU o WebGL2, non disponibile in questo browser."
+  },
+  "hud": {
+    "menu": "Menu",
+    "mute": "Muto",
+    "unmute": "Riattiva audio",
+    "fullscreen": "Schermo intero",
+    "exitFullscreen": "Esci da schermo intero",
+    "fastForward": "Avanti veloce",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Menu emulatore",
+    "resume": "Riprendi",
+    "close": "Chiudi",
+    "reset": "Riavvia",
+    "hardReset": "Riavvio completo",
+    "openAnother": "Apri un altro gioco",
+    "swapDisc": "Cambia disco",
+    "screenshot": "Schermata",
+    "tabs": {
+      "quick": "Azioni rapide",
+      "states": "Stati salvati",
+      "saves": "Salvataggi",
+      "settings": "Impostazioni core",
+      "display": "Video e audio",
+      "controls": "Controlli",
+      "about": "Info"
+    },
+    "navHint": "Naviga: Frecce / D-Pad | Conferma: Invio / A | Indietro: Esc / B | Schede: L1 / R1"
+  },
+  "categories": {
+    "video": "Video",
+    "audio": "Audio",
+    "enhancements": "Miglioramenti",
+    "input": "Input",
+    "system": "Sistema"
+  },
+  "settings": {
+    "none": "Questo core non ha impostazioni configurabili.",
+    "appliesOnReset": "Si applica al riavvio",
+    "resetDefaults": "Ripristina impostazioni core",
+    "aspect": "Proporzioni",
+    "aspectConsole": "Predefinite console",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Estendi",
+    "integerScale": "Scala intera",
+    "smoothFilter": "Filtro fluido",
+    "showStats": "Overlay prestazioni",
+    "volume": "Volume",
+    "language": "Lingua",
+    "languageAuto": "Automatico (browser)"
+  },
+  "states": {
+    "slot": "Slot {slot}",
+    "empty": "Vuoto",
+    "save": "Salva",
+    "load": "Carica",
+    "delete": "Elimina",
+    "export": "Esporta file",
+    "import": "Importa file"
+  },
+  "saves": {
+    "info": "I salvataggi batteria e le memory card vengono salvati automaticamente nel browser.",
+    "saveNow": "Salva ora",
+    "export": "Esporta salvataggio",
+    "import": "Importa salvataggio"
+  },
+  "controls": {
+    "touchMode": "Controlli touch su schermo",
+    "touchAuto": "Automatico",
+    "touchOn": "Sempre attivo",
+    "touchOff": "Spento",
+    "touchOpacity": "Opacità touch",
+    "touchScale": "Scala touch",
+    "keyboard": "Tasti tastiera",
+    "gamepad": "Stato gamepad",
+    "gamepadNone": "Nessun gamepad connesso",
+    "gamepadConnected": "Connesso: {name}",
+    "pressKey": "Premi un tasto...",
+    "remap": "Rimappa",
+    "resetControls": "Ripristina predefiniti",
+    "menuToggleHint": "Apri menu: Esc / F1, tasto Guida, Start+Select o pulsante Menu su schermo."
+  },
+  "about": {
+    "core": "Core",
+    "version": "Versione",
+    "backend": "Renderer",
+    "channel": "Canale",
+    "license": "Licenza",
+    "noBios": "Firmware sostitutivo integrato: nessun file BIOS richiesto."
+  },
+  "toast": {
+    "savedSlot": "Stato salvato nello slot {slot}",
+    "loadedSlot": "Stato caricato dallo slot {slot}",
+    "deletedSlot": "Slot di stato {slot} eliminato",
+    "batterySaved": "Salvataggio archiviato",
+    "saveImported": "Salvataggio importato",
+    "saveExportEmpty": "Nessun dato di salvataggio per questo gioco",
+    "discSwapped": "Disco inserito: {name}",
+    "settingRestart": "Impostazione salvata (si applica al riavvio)",
+    "screenshotSaved": "Schermata scaricata",
+    "error": "Errore: {message}"
+  }
+}

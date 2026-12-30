@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "Jouer à {system}",
+    "subtitle": "Ouvrez un fichier de jeu depuis votre appareil ou déposez des fichiers ici. Tout tourne localement dans votre navigateur. Aucun fichier BIOS n'est requis.",
+    "multiFileHint": "Pour les disques multi-fichiers (.cue/.bin, .gdi) ou fichiers annexes, sélectionnez ou déposez tous les fichiers ensemble.",
+    "openGame": "Ouvrir un jeu",
+    "openFiles": "Ouvrir des fichiers",
+    "play": "Lancer le jeu",
+    "loadingCore": "Chargement du cœur ({core})...",
+    "loadingGame": "Chargement de {name}...",
+    "starting": "Démarrage de l'émulateur...",
+    "audioUnlock": "Cliquez ou appuyez sur une touche pour activer le son",
+    "discBuffering": "Lecture du disque en continu...",
+    "requiresGpu": "Ce cœur ({core}) nécessite l'accélération matérielle WebGPU ou WebGL2, indisponible dans ce navigateur."
+  },
+  "hud": {
+    "menu": "Menu",
+    "mute": "Muet",
+    "unmute": "Son activé",
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter le plein écran",
+    "fastForward": "Avance rapide",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Menu de l'émulateur",
+    "resume": "Reprendre",
+    "close": "Fermer",
+    "reset": "Réinitialiser",
+    "hardReset": "Redémarrage complet",
+    "openAnother": "Ouvrir un autre jeu",
+    "swapDisc": "Changer de disque",
+    "screenshot": "Capture d'écran",
+    "tabs": {
+      "quick": "Actions rapides",
+      "states": "États de sauvegarde",
+      "saves": "Sauvegardes",
+      "settings": "Paramètres du cœur",
+      "display": "Affichage et audio",
+      "controls": "Contrôles",
+      "about": "À propos"
+    },
+    "navHint": "Naviguer : Flèches / Croix | Valider : Entrée / A | Retour : Échap / B | Onglets : L1 / R1"
+  },
+  "categories": {
+    "video": "Vidéo",
+    "audio": "Audio",
+    "enhancements": "Améliorations",
+    "input": "Entrée",
+    "system": "Système"
+  },
+  "settings": {
+    "none": "Ce cœur n'expose aucun paramètre configurable.",
+    "appliesOnReset": "S'applique au redémarrage",
+    "resetDefaults": "Réinitialiser les paramètres",
+    "aspect": "Format d'image",
+    "aspectConsole": "Par défaut de la console",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Étiré",
+    "integerScale": "Mise à l'échelle entière",
+    "smoothFilter": "Lissage d'image",
+    "showStats": "Overlay de performances",
+    "volume": "Volume",
+    "language": "Langue",
+    "languageAuto": "Automatique (navigateur)"
+  },
+  "states": {
+    "slot": "Emplacement {slot}",
+    "empty": "Vide",
+    "save": "Enregistrer",
+    "load": "Charger",
+    "delete": "Supprimer",
+    "export": "Exporter le fichier",
+    "import": "Importer un fichier"
+  },
+  "saves": {
+    "info": "Les sauvegardes batterie et cartes mémoire sont enregistrées automatiquement dans le navigateur.",
+    "saveNow": "Enregistrer maintenant",
+    "export": "Exporter la sauvegarde",
+    "import": "Importer une sauvegarde"
+  },
+  "controls": {
+    "touchMode": "Commandes tactiles à l'écran",
+    "touchAuto": "Automatique",
+    "touchOn": "Toujours actif",
+    "touchOff": "Désactivé",
+    "touchOpacity": "Opacité tactile",
+    "touchScale": "Échelle tactile",
+    "keyboard": "Raccourcis clavier",
+    "gamepad": "État de la manette",
+    "gamepadNone": "Aucune manette connectée",
+    "gamepadConnected": "Connectée : {name}",
+    "pressKey": "Appuyez sur une touche...",
+    "remap": "Modifier",
+    "resetControls": "Valeurs par défaut",
+    "menuToggleHint": "Ouvrir le menu : Échap / F1, bouton Guide, Start+Select ou le bouton Menu à l'écran."
+  },
+  "about": {
+    "core": "Cœur",
+    "version": "Version",
+    "backend": "Moteur graphique",
+    "channel": "Canal",
+    "license": "Licence",
+    "noBios": "Firmware de remplacement intégré : aucun fichier BIOS requis."
+  },
+  "toast": {
+    "savedSlot": "État enregistré dans l'emplacement {slot}",
+    "loadedSlot": "État chargé depuis l'emplacement {slot}",
+    "deletedSlot": "Emplacement {slot} supprimé",
+    "batterySaved": "Sauvegarde enregistrée",
+    "saveImported": "Sauvegarde importée",
+    "saveExportEmpty": "Aucune donnée de sauvegarde pour ce jeu",
+    "discSwapped": "Disque inséré : {name}",
+    "settingRestart": "Paramètre enregistré (s'applique au redémarrage)",
+    "screenshotSaved": "Capture téléchargée",
+    "error": "Erreur : {message}"
+  }
+}

@@ -1,0 +1,61 @@
+# Builds versioned release archives (player shell, stable and nightly bundles, and individual
+# core packs) whenever a version tag (vX.Y.Z) is pushed.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to package (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Verify i18n and unit tests
+        run: |
+          node tools/check-i18n.mjs
+          node --test tools/test.mjs
+      - name: Fetch stable and nightly WebAssembly cores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          chmod +x tools/fetch-cores.sh
+          tools/fetch-cores.sh fetched-cores
+      - name: Build player, bundle, and individual core archives
+        run: |
+          ver="${{ inputs.tag || github.ref_name }}"
+          ver="${ver#v}"
+          node tools/pack.mjs \
+            --cores-dir fetched-cores \
+            --out dist/site \
+            --channel all \
+            --archives dist/archives \
+            --version "$ver"
+          (cd dist/archives && sha256sum *.zip > SHA256SUMS.txt)
+          ls -lh dist/archives
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ inputs.tag || github.ref_name }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/archives/* --clobber
+          else
+            gh release create "$tag" dist/archives/* \
+              --title "wasmemu $tag" \
+              --notes "Embeddable emuforge WebAssembly player, stable and nightly core bundles, and individual core packs. See docs/releases.md for details."
+          fi

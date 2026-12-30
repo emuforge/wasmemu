@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "Jogar {system}",
+    "subtitle": "Abra um arquivo de jogo do seu dispositivo ou solte arquivos aqui. Tudo roda localmente no navegador. Nenhum arquivo BIOS é necessário.",
+    "multiFileHint": "Para discos com vários arquivos (.cue/.bin, .gdi) ou arquivos extras, selecione ou arraste todos juntos.",
+    "openGame": "Abrir jogo",
+    "openFiles": "Abrir arquivos",
+    "play": "Iniciar jogo",
+    "loadingCore": "Carregando núcleo ({core})...",
+    "loadingGame": "Carregando {name}...",
+    "starting": "Iniciando emulador...",
+    "audioUnlock": "Clique ou pressione qualquer botão para ativar o som",
+    "discBuffering": "Transmitindo dados do disco...",
+    "requiresGpu": "Este núcleo ({core}) requer aceleração por hardware WebGPU ou WebGL2, indisponível neste navegador."
+  },
+  "hud": {
+    "menu": "Menu",
+    "mute": "Silenciar",
+    "unmute": "Ativar som",
+    "fullscreen": "Tela cheia",
+    "exitFullscreen": "Sair da tela cheia",
+    "fastForward": "Avanço rápido",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Menu do emulador",
+    "resume": "Continuar",
+    "close": "Fechar",
+    "reset": "Reiniciar",
+    "hardReset": "Reinício completo",
+    "openAnother": "Abrir outro jogo",
+    "swapDisc": "Trocar disco",
+    "screenshot": "Captura de tela",
+    "tabs": {
+      "quick": "Ações rápidas",
+      "states": "Estados salvos",
+      "saves": "Saves de bateria",
+      "settings": "Ajustes do núcleo",
+      "display": "Vídeo e áudio",
+      "controls": "Controles",
+      "about": "Sobre"
+    },
+    "navHint": "Navegar: Setas / Direcional | Confirmar: Enter / A | Voltar: Esc / B | Abas: L1 / R1"
+  },
+  "categories": {
+    "video": "Vídeo",
+    "audio": "Áudio",
+    "enhancements": "Melhorias",
+    "input": "Entrada",
+    "system": "Sistema"
+  },
+  "settings": {
+    "none": "Este núcleo não expõe ajustes configuráveis.",
+    "appliesOnReset": "Aplica ao reiniciar",
+    "resetDefaults": "Redefinir ajustes do núcleo",
+    "aspect": "Proporção",
+    "aspectConsole": "Padrão do console",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Esticar",
+    "integerScale": "Escala inteira",
+    "smoothFilter": "Escala suave",
+    "showStats": "Painel de desempenho",
+    "volume": "Volume",
+    "language": "Idioma",
+    "languageAuto": "Automático (navegador)"
+  },
+  "states": {
+    "slot": "Espaço {slot}",
+    "empty": "Vazio",
+    "save": "Salvar",
+    "load": "Carregar",
+    "delete": "Excluir",
+    "export": "Exportar arquivo",
+    "import": "Importar arquivo"
+  },
+  "saves": {
+    "info": "Saves de bateria e cartões de memória são salvos automaticamente no navegador.",
+    "saveNow": "Salvar agora",
+    "export": "Exportar save",
+    "import": "Importar save"
+  },
+  "controls": {
+    "touchMode": "Controles por toque na tela",
+    "touchAuto": "Automático",
+    "touchOn": "Sempre ligado",
+    "touchOff": "Desligado",
+    "touchOpacity": "Opacidade do toque",
+    "touchScale": "Tamanho do toque",
+    "keyboard": "Teclas do teclado",
+    "gamepad": "Status do controle",
+    "gamepadNone": "Nenhum controle conectado",
+    "gamepadConnected": "Conectado: {name}",
+    "pressKey": "Pressione uma tecla...",
+    "remap": "Remapear",
+    "resetControls": "Redefinir padrões",
+    "menuToggleHint": "Abrir menu: Esc / F1, botão Guia, Start+Select ou o botão Menu na tela."
+  },
+  "about": {
+    "core": "Núcleo",
+    "version": "Versão",
+    "backend": "Renderizador",
+    "channel": "Canal",
+    "license": "Licença",
+    "noBios": "Firmware substituto integrado: nenhum arquivo BIOS é necessário."
+  },
+  "toast": {
+    "savedSlot": "Estado salvo no espaço {slot}",
+    "loadedSlot": "Estado carregado do espaço {slot}",
+    "deletedSlot": "Espaço de estado {slot} excluído",
+    "batterySaved": "Save de bateria armazenado",
+    "saveImported": "Save de bateria importado",
+    "saveExportEmpty": "Não há dados de save para este jogo",
+    "discSwapped": "Disco inserido: {name}",
+    "settingRestart": "Ajuste salvo (aplica ao reiniciar)",
+    "screenshotSaved": "Captura salva",
+    "error": "Erro: {message}"
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "cover": {
+    "badge": "WebAssembly",
+    "title": "{system} oyna",
+    "subtitle": "Cihazınızdan bir oyun dosyası açın veya dosyaları buraya bırakın. Her şey tarayıcınızda yerel çalışır. BIOS dosyası gerekmez.",
+    "multiFileHint": "Çok dosyalı diskler (.cue/.bin, .gdi) veya ek dosyalar için tüm ilgili dosyaları birlikte seçin veya bırakın.",
+    "openGame": "Oyun aç",
+    "openFiles": "Dosyaları aç",
+    "play": "Oyunu başlat",
+    "loadingCore": "Çekirdek yükleniyor ({core})...",
+    "loadingGame": "{name} yükleniyor...",
+    "starting": "Öykünücü başlatılıyor...",
+    "audioUnlock": "Sesi açmak için tıklayın veya bir tuşa basın",
+    "discBuffering": "Disk verisi aktarılıyor...",
+    "requiresGpu": "Bu çekirdek ({core}) bu tarayıcıda bulunmayan donanım WebGPU veya WebGL2 hızlandırması gerektirir."
+  },
+  "hud": {
+    "menu": "Menü",
+    "mute": "Sessize al",
+    "unmute": "Sesi aç",
+    "fullscreen": "Tam ekran",
+    "exitFullscreen": "Tam ekrandan çık",
+    "fastForward": "Hızlı ileri",
+    "stats": "{fps} FPS | {backend}"
+  },
+  "menu": {
+    "title": "Öykünücü Menüsü",
+    "resume": "Devam et",
+    "close": "Kapat",
+    "reset": "Sıfırla",
+    "hardReset": "Tam yeniden başlat",
+    "openAnother": "Başka oyun aç",
+    "swapDisc": "Disk değiştir",
+    "screenshot": "Ekran görüntüsü",
+    "tabs": {
+      "quick": "Hızlı işlemler",
+      "states": "Kayıt durumları",
+      "saves": "Oyun kayıtları",
+      "settings": "Çekirdek ayarları",
+      "display": "Görüntü ve ses",
+      "controls": "Kontroller",
+      "about": "Hakkında"
+    },
+    "navHint": "Gezin: Oklar / Yön tuşları | Onayla: Enter / A | Geri: Esc / B | Sekmeler: L1 / R1"
+  },
+  "categories": {
+    "video": "Video",
+    "audio": "Ses",
+    "enhancements": "Geliştirmeler",
+    "input": "Giriş",
+    "system": "Sistem"
+  },
+  "settings": {
+    "none": "Bu çekirdeğin yapılandırılabilir ayarı yok.",
+    "appliesOnReset": "Sıfırlamadan sonra geçerli",
+    "resetDefaults": "Çekirdek ayarlarını sıfırla",
+    "aspect": "En boy oranı",
+    "aspectConsole": "Konsol varsayılanı",
+    "aspect43": "4:3",
+    "aspect169": "16:9",
+    "aspectStretch": "Genişlet",
+    "integerScale": "Tam sayı ölçekleme",
+    "smoothFilter": "Yumuşak ölçekleme",
+    "showStats": "Performans göstergesi",
+    "volume": "Ses düzeyi",
+    "language": "Dil",
+    "languageAuto": "Otomatik (tarayıcı)"
+  },
+  "states": {
+    "slot": "Yuva {slot}",
+    "empty": "Boş",
+    "save": "Kaydet",
+    "load": "Yükle",
+    "delete": "Sil",
+    "export": "Dosya dışa aktar",
+    "import": "Dosya içe aktar"
+  },
+  "saves": {
+    "info": "Pil kayıtları ve bellek kartları tarayıcı depolamasına otomatik kaydedilir.",
+    "saveNow": "Şimdi kaydet",
+    "export": "Kaydı dışa aktar",
+    "import": "Kayıt içe aktar"
+  },
+  "controls": {
+    "touchMode": "Ekran dokunmatik kontrolleri",
+    "touchAuto": "Otomatik",
+    "touchOn": "Her zaman açık",
+    "touchOff": "Kapalı",
+    "touchOpacity": "Dokunmatik saydamlık",
+    "touchScale": "Dokunmatik ölçek",
+    "keyboard": "Klavye tuşları",
+    "gamepad": "Oyun kolu durumu",
+    "gamepadNone": "Bağlı oyun kolu yok",
+    "gamepadConnected": "Bağlı: {name}",
+    "pressKey": "Bir tuşa basın...",
+    "remap": "Değiştir",
+    "resetControls": "Varsayılanları sıfırla",
+    "menuToggleHint": "Menüyü aç: Esc / F1, Kılavuz tuşu, Start+Select veya ekrandaki Menü düğmesi."
+  },
+  "about": {
+    "core": "Çekirdek",
+    "version": "Sürüm",
+    "backend": "Oluşturucu",
+    "channel": "Kanal",
+    "license": "Lisans",
+    "noBios": "Yerleşik yedek yazılım: BIOS dosyası gerekmez."
+  },
+  "toast": {
+    "savedSlot": "Durum {slot} yuvasına kaydedildi",
+    "loadedSlot": "Durum {slot} yuvasından yüklendi",
+    "deletedSlot": "{slot} durum yuvası silindi",
+    "batterySaved": "Oyun kaydı saklandı",
+    "saveImported": "Oyun kaydı içe aktarıldı",
+    "saveExportEmpty": "Bu oyun için kayıt verisi yok",
+    "discSwapped": "Disk takıldı: {name}",
+    "settingRestart": "Ayar kaydedildi (sıfırlamadan sonra geçerli)",
+    "screenshotSaved": "Ekran görüntüsü indirildi",
+    "error": "Hata: {message}"
+  }
+}
