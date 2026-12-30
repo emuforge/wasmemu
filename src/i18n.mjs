@@ -127,11 +127,35 @@ export function createI18n(baseUrl) {
     return interpolate(hit, vars);
   }
 
+  function coreSettingLabel(id, fallback) {
+    const key = `coreSetting.label.${id}`;
+    return lookup(activeDict, key) ?? lookup(enDict, key) ?? fallback ?? id;
+  }
+
+  function coreSettingDesc(id) {
+    const key = `coreSetting.desc.${id}`;
+    return lookup(activeDict, key) ?? lookup(enDict, key) ?? "";
+  }
+
+  function coreSettingValue(raw) {
+    const str = String(raw);
+    const norm = str.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    return (
+      lookup(activeDict, `coreSetting.value.${norm}`) ??
+      lookup(activeDict, `coreSetting.value.${str}`) ??
+      lookup(enDict, `coreSetting.value.${norm}`) ??
+      str
+    );
+  }
+
   return {
     get locale() {
       return locale;
     },
     setLocale,
     t,
+    coreSettingLabel,
+    coreSettingDesc,
+    coreSettingValue,
   };
 }

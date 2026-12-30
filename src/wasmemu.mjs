@@ -1323,7 +1323,7 @@ export async function createPlayer(target, options = {}) {
               for (const choice of s.choices || []) {
                 const opt = document.createElement("option");
                 opt.value = String(choice);
-                opt.textContent = String(choice);
+                opt.textContent = i18n.coreSettingValue(choice);
                 if (String(choice) === String(currentVal)) opt.selected = true;
                 control.appendChild(opt);
               }
@@ -1353,7 +1353,14 @@ export async function createPlayer(target, options = {}) {
               wrap.append(range, valLabel);
               control = wrap;
             }
-            menuBody.appendChild(renderRow(s.name || s.id, control, "", Boolean(s.at_reset)));
+            menuBody.appendChild(
+              renderRow(
+                i18n.coreSettingLabel(s.id, s.name || s.id),
+                control,
+                i18n.coreSettingDesc(s.id),
+                Boolean(s.at_reset),
+              ),
+            );
           }
         }
         const resetDefaults = el("button", "we-btn we-btn-danger", i18n.t("settings.resetDefaults"));

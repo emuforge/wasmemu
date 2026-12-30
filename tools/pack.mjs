@@ -32,6 +32,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CORE_CATALOG, resolveCoreId, coreMeta } from "../src/systems.mjs";
@@ -177,18 +178,26 @@ function buildChannel(channelName, srcChannelDir, outChannelDir, filterSet) {
     }
 
     const catalog = coreMeta(id);
-    const bytes = fs.statSync(wasmFile).size;
+    const wasmBuf = fs.readFileSync(wasmFile);
+    const bytes = wasmBuf.byteLength;
+    const gzipBytes = zlib.gzipSync(wasmBuf, { level: 6 }).byteLength;
     const sha256 = meta?.wasm?.sha256 || sha256File(wasmFile);
     const extensions = Array.isArray(meta?.emulator?.files) ? meta.emulator.files : [];
+    const systemName = channelMeta.systemName || catalog.system;
+    const mergedAliases = [...new Set([
+      ...(catalog.aliases || []),
+      ...(channelMeta.system ? [String(channelMeta.system).toLowerCase()] : []),
+    ])];
 
     coresMap[id] = {
       id,
-      system: catalog.system,
-      aliases: catalog.aliases,
+      system: systemName,
+      aliases: mergedAliases,
       wasm: `cores/${id}/${wasmName}`,
       meta: fs.existsSync(jsonPath) ? `cores/${id}/${jsonName}` : null,
       gpuPlugin,
       bytes,
+      gzipBytes,
       sha256,
       requiresGpu: Boolean(catalog.requiresGpu),
       multiFile: Boolean(catalog.multiFile),
@@ -203,7 +212,7 @@ function buildChannel(channelName, srcChannelDir, outChannelDir, filterSet) {
     };
 
     aliases[id] = id;
-    for (const alias of catalog.aliases) {
+    for (const alias of mergedAliases) {
       aliases[alias.toLowerCase()] = id;
     }
   }
@@ -349,6 +358,7 @@ export function packWasmemu(opts) {
               id,
               {
                 bytes: c.bytes,
+                gzipBytes: c.gzipBytes,
                 tag: c.tag,
                 commit: c.commit,
                 gpuPlugin: Boolean(c.gpuPlugin),

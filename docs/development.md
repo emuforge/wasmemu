@@ -13,12 +13,15 @@ node tools/check-i18n.mjs
 node --test tools/test.mjs
 ```
 
-## Syncing the shared runtime from `forge`
+## Syncing shared runtime and translations
 
-When `emuforge/forge/crates/forge-wasm/js/` changes:
+`publish.yml` automatically syncs both the canonical runtime from `emuforge/forge` and all 16 UI
+languages (including core setting labels, descriptions, and values) from `emuforge/frontend` on
+every publish run. To sync locally:
 
 ```bash
 ./tools/sync-runtime.sh ../forge
+node tools/sync-i18n.mjs ../frontend/assets/i18n
 ```
 
 ## Testing a local packed distribution

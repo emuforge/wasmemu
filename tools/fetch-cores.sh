@@ -55,15 +55,15 @@ fi
 extract_channel() {
   local channel=$1
   jq -r --slurpfile b "$builds_json" --arg ch "$channel" '
-    .[].emulator | .id as $id | .source as $src |
+    .[].emulator | .id as $id | .source as $src | (.system // "") as $sys | (.system_name // "") as $sys_name |
     ($b[0][$id][$ch] // null) as $rel |
     if $rel == null then
-      [$id, $src, "", "", ""]
+      [$id, $src, "", "", "", $sys, $sys_name]
     else
       (($rel.files // []) | map(select(endswith("-wasm32.zip"))) | first // "") as $file |
-      [$id, $src, ($rel.tag // ""), ($rel.date // ""), $file]
+      [$id, $src, ($rel.tag // ""), ($rel.date // ""), $file, $sys, $sys_name]
     end | @tsv
-  ' "$emulators_json" | while IFS=$'\t' read -r id source tag date file; do
+  ' "$emulators_json" | while IFS=$'\t' read -r id source tag date file sys sys_name; do
     [[ -n $id ]] || continue
     if [[ -z $tag || -z $file ]]; then
       echo "$channel/$id: no wasm32 build"
@@ -79,10 +79,10 @@ extract_channel() {
     dest="$out_dir/$channel/$id"
     rm -rf "$dest"
     mkdir -p "$dest"
-    python3 - "$zip" "$dest" "$id" "$channel" "$tag" "$date" "$source" <<'PY'
+    python3 - "$zip" "$dest" "$id" "$channel" "$tag" "$date" "$source" "$sys" "$sys_name" <<'PY'
 import json, pathlib, sys, zipfile
 
-zip_path, dest_dir, emu_id, channel, tag, date, source = sys.argv[1:8]
+zip_path, dest_dir, emu_id, channel, tag, date, source, sys_id, sys_name = sys.argv[1:10]
 dest = pathlib.Path(dest_dir)
 wasm_name = f"{emu_id}.wasm"
 json_name = f"{emu_id}.json"
@@ -113,6 +113,8 @@ with zipfile.ZipFile(zip_path) as zf:
                 "tag": tag,
                 "date": date,
                 "source": source,
+                "system": sys_id or None,
+                "systemName": sys_name or None,
                 "gpuPlugin": has_gpu,
             },
             indent=2,

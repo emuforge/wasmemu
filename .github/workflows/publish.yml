@@ -29,6 +29,21 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
+      - name: Sync canonical runtime from forge and 16-locale i18n from frontend
+        run: |
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          git clone -q --depth 1 --filter=blob:none --no-checkout -c core.symlinks=false \
+            "https://github.com/$GITHUB_REPOSITORY_OWNER/forge" "$work/forge"
+          git -C "$work/forge" sparse-checkout set --no-cone '/crates/forge-wasm/js/'
+          git -C "$work/forge" checkout -q
+          bash tools/sync-runtime.sh "$work/forge"
+
+          git clone -q --depth 1 --filter=blob:none --no-checkout -c core.symlinks=false \
+            "https://github.com/$GITHUB_REPOSITORY_OWNER/frontend" "$work/frontend"
+          git -C "$work/frontend" sparse-checkout set --no-cone '/assets/i18n/'
+          git -C "$work/frontend" checkout -q
+          node tools/sync-i18n.mjs "$work/frontend/assets/i18n"
       - name: Verify i18n and unit tests
         run: |
           node tools/check-i18n.mjs
