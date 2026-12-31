@@ -327,16 +327,11 @@ export async function createPlayer(target, options = {}) {
   const hudRight = el("div", "we-hud-group");
   const menuPill = el("button", "we-pill");
   menuPill.type = "button";
-  const ffPill = el("button", "we-pill");
-  ffPill.type = "button";
-  ffPill.hidden = !allow.fastForward;
-  const mutePill = el("button", "we-pill");
-  mutePill.type = "button";
   const fullPill = el("button", "we-pill");
   fullPill.type = "button";
   fullPill.hidden = !allow.fullscreen;
   hudLeft.append(menuPill);
-  hudRight.append(ffPill, mutePill, fullPill);
+  hudRight.append(fullPill);
   hud.append(hudLeft, hudRight);
   stage.appendChild(hud);
 
@@ -636,10 +631,6 @@ export async function createPlayer(target, options = {}) {
     hud.hidden = !running || hudMode === "hidden" || hideForWasmMenu;
     hud.classList.toggle("is-pinned", hudMode === "always" || (menuOpen && !useWasmMenu));
     menuPill.textContent = i18n.t("hud.menu");
-    ffPill.textContent = i18n.t("hud.fastForward");
-    ffPill.classList.toggle("is-active", fastForward);
-    mutePill.textContent = audioMuted ? i18n.t("hud.unmute") : i18n.t("hud.mute");
-    mutePill.classList.toggle("is-active", audioMuted);
     const isFull = document.fullscreenElement === shell || document.fullscreenElement === container;
     fullPill.textContent = isFull ? i18n.t("hud.exitFullscreen") : i18n.t("hud.fullscreen");
     const backend = gpuActive && gpuPresenter ? gpuPresenter.backend.toUpperCase() : "2D";
@@ -1983,16 +1974,6 @@ export async function createPlayer(target, options = {}) {
   });
   banner.addEventListener("click", () => unlockAudioFromGesture());
   menuPill.addEventListener("click", () => setMenuOpen(!menuOpen));
-  ffPill.addEventListener("click", () => {
-    fastForward = !fastForward;
-    worker?.postMessage({ type: "fast_forward", on: fastForward });
-    updateHudLabels();
-  });
-  mutePill.addEventListener("click", () => {
-    audioMuted = !audioMuted;
-    if (audioPlayer) audioPlayer.setVolume(audioMuted ? 0 : volume);
-    updateHudLabels();
-  });
   fullPill.addEventListener("click", () => {
     if (document.fullscreenElement === shell || document.fullscreenElement === container) {
       document.exitFullscreen?.();
