@@ -204,7 +204,7 @@ function buildChannel(channelName, srcChannelDir, outChannelDir, filterSet) {
       sha256,
       requiresGpu: Boolean(catalog.requiresGpu),
       multiFile: Boolean(catalog.multiFile),
-      optionalInBundle: Boolean(catalog.optionalInBundle),
+      optionalInBundle: false,
       extensions,
       tag: channelMeta.tag || null,
       date: channelMeta.date || null,
@@ -443,8 +443,7 @@ export function packWasmemu(opts) {
         zipDir(singleStage, singleZip);
         createdArchives.push(singleZip);
 
-        // Include in standard console bundle unless optional oversized core and flag not set
-        if (entry.optionalInBundle && !opts.includeArcade) continue;
+        // Include every available core (including cabemu) in the full bundle archive.
         copyTree(srcCoreDir, path.join(bundleStage, "cores", id));
         bundleCores[id] = entry;
         bundleAliases[id] = id;

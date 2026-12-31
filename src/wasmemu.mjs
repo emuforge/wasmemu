@@ -11,17 +11,25 @@
  * - Zero-BIOS 2D and hardware-3D (WebGPU primary, WebGL2 fallback) emuforge cores
  * - Single-file cartridges, multi-file discs (.cue/.bin, .gdi, .chd, .m3u) with HTTP Range
  *   streaming, and companion files (MSU-1, MD+, overlays, palettes)
- * - In-game pause and settings overlay controllable by mouse, keyboard, touch, and gamepad
- * - Stable and nightly core channels, self-hosted bundles, or single-core embeds
- * - 16-language UI matching emuforge's i18n catalog
+ * - Shared WebAssembly mini-frontend pause menu + per-system touch controls (`wasmemu-ui.wasm`)
+ *   including `cabemu`'s dynamic arcade layouts, Overlay/Bezel viewport fitting, and 16 languages
+ * - Full opt-out (`overlay: "none"`, `menu: "none"`, `touch: "none"`) for power users who want
+ *   to drive their own JavaScript menu or touch interface through `PlayerHandle`
  */
 
 import { createAudioPlayer } from "./runtime/emuforge-wasm.mjs";
 import { createGpuPresenter, registerGpuRenderer, registeredGpuFormats } from "./runtime/emuforge-gpu.mjs";
+import {
+  loadWasmemuUi,
+  MENU_BUTTON,
+  TOUCH_OPEN_MENU,
+  TOUCH_INPUT_CHANGED,
+  TOUCH_LAYOUT_CHANGED,
+  TOUCH_DISABLED,
+} from "./runtime/emuforge-ui.mjs";
 import { resolveCoreId, coreMeta, isDiscDescriptorName, pickPrimaryFile } from "./systems.mjs";
-import { groupSettings } from "./settings.mjs";
 import { resolveStorage } from "./storage.mjs";
-import { createI18n, SUPPORTED_LOCALES } from "./i18n.mjs";
+import { createI18n } from "./i18n.mjs";
 import {
   buildDefaultKeyMap,
   buildDefaultPadMap,
@@ -29,7 +37,6 @@ import {
   sampleGamepad,
   createNavRepeater,
 } from "./input.mjs";
-import { createTouchOverlay } from "./touch.mjs";
 
 const MODULE_BASE_URL = new URL("./", import.meta.url);
 const STATE_SLOTS = 6;
@@ -114,13 +121,22 @@ async function resolveRemoteFileSize(url) {
   return { size: Number.isFinite(len) && len > 0 ? len : 0, ranges: acceptRanges.includes("bytes") };
 }
 
+function dataUrlToBytes(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== "string") return null;
+  const idx = dataUrl.indexOf(",");
+  if (idx < 0) return null;
+  try {
+    const bin = atob(dataUrl.slice(idx + 1));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolves a manifest + core asset URLs for a given `dataUrl`, `channel`, and `core`.
- * Works with:
- * 1. Explicit `wasmUrl` (+ optional `gpuUrl` / `manifestUrl`)
- * 2. Channel-structured bundles (`<dataUrl>/<channel>/manifest.json`)
- * 3. Flat bundles (`<dataUrl>/manifest.json`)
- * 4. Conventional `<dataUrl>/cores/<id>/<id>.wasm` fallback
  */
 export async function resolveCoreAssets({
   core,
@@ -229,6 +245,9 @@ export async function createPlayer(target, options = {}) {
   const workerUrl = options.workerUrl
     ? new URL(options.workerUrl, typeof location !== "undefined" ? location.href : baseUrl).href
     : new URL("runtime/emuforge-worker.mjs", baseUrl).href;
+  const uiWasmUrl = options.uiWasmUrl
+    ? new URL(options.uiWasmUrl, typeof location !== "undefined" ? location.href : baseUrl).href
+    : new URL("runtime/wasmemu-ui.wasm", baseUrl).href;
   const cssUrl = options.cssUrl
     ? new URL(options.cssUrl, typeof location !== "undefined" ? location.href : baseUrl).href
     : new URL("wasmemu.css", baseUrl).href;
@@ -237,9 +256,18 @@ export async function createPlayer(target, options = {}) {
   const i18n = createI18n(baseUrl);
   await i18n.setLocale(options.language || "auto");
 
-  // Shadow DOM keeps player styling isolated from any host site.
-  const host = container.shadowRoot ? container : container;
-  const shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
+  // Overlay switches:
+  // - `overlay: "wasm"` (default) enables the shared `wasmemu-ui.wasm` mini-frontend + touch controls.
+  // - `overlay: "none"` disables both and skips fetching `wasmemu-ui.wasm` completely.
+  // - `menu: "none"` or `touch: "none"` can also disable either layer independently.
+  const overlayMode = options.overlay === "none" ? "none" : "wasm";
+  const menuMode = overlayMode === "none" || options.menu === "none" ? "none" : "wasm";
+  const rawTouchMode = options.touch || "auto";
+  const useWasmMenu = menuMode === "wasm";
+  const useWasmTouch = overlayMode !== "none" && rawTouchMode !== "none";
+  const needsWasmUi = useWasmMenu || useWasmTouch;
+
+  const shadow = container.shadowRoot || container.attachShadow({ mode: "open" });
   shadow.replaceChildren();
 
   const styleLink = document.createElement("link");
@@ -265,7 +293,16 @@ export async function createPlayer(target, options = {}) {
   canvasGpu.hidden = true;
   stage.appendChild(canvasGpu);
 
-  // Top auto-hiding HUD bar (hidden until a game is running, fades completely when idle)
+  // Direct WASM overlay canvases (touch controls + mini-frontend pause menu)
+  const touchCanvas = el("canvas", "we-overlay-canvas we-touch-canvas");
+  touchCanvas.hidden = true;
+  stage.appendChild(touchCanvas);
+
+  const menuCanvas = el("canvas", "we-overlay-canvas we-menu-canvas");
+  menuCanvas.hidden = true;
+  stage.appendChild(menuCanvas);
+
+  // Top auto-hiding HUD bar
   const allow = {
     closeGame: options.allowCloseGame !== false,
     openGame: options.allowOpenGame !== false,
@@ -283,8 +320,7 @@ export async function createPlayer(target, options = {}) {
   };
   const saveSlotCount = Math.max(1, Math.min(10, Number(options.saveSlots ?? STATE_SLOTS) | 0));
   const persistPrefs = options.persistPrefs !== false;
-  const hudMode = options.hud || "auto"; // "auto" | "always" | "hidden"
-  const menuMode = options.menu || "default"; // "default" | "none"
+  const hudMode = options.hud || (overlayMode === "none" ? "hidden" : "auto");
   const hud = el("div", hudMode === "always" ? "we-hud is-pinned" : "we-hud is-idle");
   hud.hidden = true;
   const hudLeft = el("div", "we-hud-group");
@@ -330,18 +366,16 @@ export async function createPlayer(target, options = {}) {
   cover.appendChild(coverCard);
   stage.appendChild(cover);
 
-  // Audio unlock / disc buffering floating banner
   const banner = el("button", "we-banner");
   banner.type = "button";
   banner.hidden = true;
   stage.appendChild(banner);
 
-  // Toast
   const toast = el("div", "we-toast");
   toast.hidden = true;
   stage.appendChild(toast);
 
-  // Hidden file inputs (game picker, multi-file, disc swap, state import, save import)
+  // Hidden file inputs
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.multiple = true;
@@ -353,31 +387,14 @@ export async function createPlayer(target, options = {}) {
   const saveImportInput = document.createElement("input");
   saveImportInput.type = "file";
   saveImportInput.hidden = true;
-  const stateImportInput = document.createElement("input");
-  stateImportInput.type = "file";
-  stateImportInput.hidden = true;
-  shell.append(fileInput, discInput, saveImportInput, stateImportInput);
-
-  // Pause / settings modal
-  const menuOverlay = el("div", "we-menu");
-  menuOverlay.hidden = true;
-  const menuBox = el("div", "we-menu-box");
-  const menuHead = el("div", "we-menu-head");
-  const menuTitle = el("h3", "we-menu-title");
-  const menuCloseBtn = el("button", "we-btn");
-  menuCloseBtn.type = "button";
-  menuHead.append(menuTitle, menuCloseBtn);
-  const menuRail = el("div", "we-menu-rail");
-  const menuBody = el("div", "we-menu-body");
-  const menuFoot = el("div", "we-menu-foot");
-  menuBox.append(menuHead, menuRail, menuBody, menuFoot);
-  menuOverlay.appendChild(menuBox);
-  stage.appendChild(menuOverlay);
+  shell.append(fileInput, discInput, saveImportInput);
 
   // Runtime state
   let destroyed = false;
   let worker = null;
   let revokeWorkerBlob = null;
+  let wasmUi = null;
+  let wasmUiPromise = null;
   let coreAssets = null;
   let coreId = resolveCoreId(options.core) || "nesemu";
   let coreHello = null;
@@ -393,33 +410,37 @@ export async function createPlayer(target, options = {}) {
   let paused = false;
   let fastForward = false;
   let menuOpen = false;
-  let activeTab = "quick";
   let currentGameName = "";
   let currentGameKey = "";
+  let currentControllerHint = null;
   let lastAspect = 4 / 3;
   let lastPicSize = [256, 224];
   let lastStats = { fps: 0, stepMs: 0, memoryBytes: 0 };
-  let aspectMode = options.aspect || "console"; // console | 4:3 | 16:9 | stretch
+  let aspectMode = options.aspect || "console";
   let integerScale = Boolean(options.integerScale);
   let smoothScaling = Boolean(options.smoothScaling);
   let showStats = Boolean(options.showStats);
   let volume = options.volume !== undefined ? Math.max(0, Math.min(1, Number(options.volume))) : 1.0;
+  let touchMode = rawTouchMode === "none" ? "off" : rawTouchMode;
+  let touchOpacity = options.touchOpacity !== undefined ? Number(options.touchOpacity) : 0.78;
+  let touchScale = options.touchScale !== undefined ? Number(options.touchScale) : 1.0;
+  let savedTouchLayoutText = "";
   let coreSettings = { ...(options.settings || {}) };
   let keyMap = {};
   let padMap = {};
-  let listeningKeyForButton = null;
   let heldKeys = new Set();
-  let touchInput = { buttons: 0, axes: [0, 0, 0, 0] };
+  let externalInput = { buttons: 0, axes: [0, 0, 0, 0], triggers: [0, 0] };
   let prevMenuChord = false;
-  let connectedPadName = "";
   let rafId = null;
   let toastTimer = null;
   let hudIdleTimer = null;
   let pendingStateSaveSlot = 0;
-  let pendingStateImportSlot = 0;
   let pendingFileSource = null;
   let navRepeater = createNavRepeater();
-  let focusedIndex = 0;
+  let menuDragging = false;
+  let menuTouchStartY = null;
+  let menuTouchLastY = null;
+  let menuTouchMoved = false;
   const listeners = new Map();
 
   function emitEvent(name, detail) {
@@ -476,18 +497,109 @@ export async function createPlayer(target, options = {}) {
     }
   }
 
-  const touchOverlay = createTouchOverlay({
-    root: stage,
-    onChange(next) {
-      touchInput = next;
-    },
-    onMenuToggle() {
-      if (running) setMenuOpen(!menuOpen);
-    },
-  });
-  if (options.touch) touchOverlay.setMode(options.touch);
-  if (options.touchOpacity !== undefined) touchOverlay.setOpacity(options.touchOpacity);
-  if (options.touchScale !== undefined) touchOverlay.setScale(options.touchScale);
+  async function ensureWasmUi() {
+    if (!needsWasmUi) return null;
+    if (wasmUi) return wasmUi;
+    if (!wasmUiPromise) {
+      wasmUiPromise = loadWasmemuUi(uiWasmUrl)
+        .then((ui) => {
+          ui.init({
+            slotCount: saveSlotCount,
+            canOpenAnother: allow.openGame,
+            canCloseGame: allow.closeGame,
+            canImportSave: allow.batterySaves,
+            canSwapDisc: allow.discSwap,
+            showTouch: useWasmTouch,
+            showSaves: allow.batterySaves,
+            showControls: allow.controls,
+            showStates: allow.saveStates,
+            language: i18n.locale,
+            touchMode: useWasmTouch ? touchMode : "off",
+            touchOpacity,
+            touchScale,
+          });
+          wasmUi = ui;
+          return ui;
+        })
+        .catch((err) => {
+          console.warn("wasmemu: failed to load wasmemu-ui.wasm:", err);
+          wasmUiPromise = null;
+          return null;
+        });
+    }
+    return wasmUiPromise;
+  }
+
+  function stagePixels() {
+    const rect = stage.getBoundingClientRect();
+    const dpr = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
+    return {
+      rect,
+      dpr,
+      w: Math.max(1, Math.round(rect.width * dpr)),
+      h: Math.max(1, Math.round(rect.height * dpr)),
+    };
+  }
+
+  function squareAspect() {
+    const [pw, ph] = lastPicSize;
+    return pw > 0 && ph > 0 ? pw / ph : 4 / 3;
+  }
+
+  function syncUiMetrics() {
+    if (!wasmUi) return;
+    const { w, h, dpr } = stagePixels();
+    const isTouch = typeof navigator !== "undefined" && (navigator.maxTouchPoints || 0) > 0;
+    wasmUi.setMetrics(w, h, dpr, isTouch, true);
+  }
+
+  function syncControlsViewToUi() {
+    if (!wasmUi || !coreHello) return;
+    const defs = coreHello.buttons || [];
+    const rows = defs.slice(0, 32).map((b, i) => ({
+      name: b.name || `Button ${i + 1}`,
+      pad: b.pad || "",
+      key: formatKeyCode(keyMap[i]),
+    }));
+    wasmUi.setControlsView(rows);
+  }
+
+  async function syncSlotsToUi() {
+    if (!wasmUi || !currentGameKey) return;
+    const existing = await storage.listStates(currentGameKey).catch(() => []);
+    wasmUi.setSlots(
+      existing.map((s) => ({
+        slot: s.slot,
+        savedAt: s.updatedAt || Date.now(),
+      })),
+    );
+    for (const s of existing) {
+      if (s.thumb) {
+        const bytes = dataUrlToBytes(s.thumb);
+        if (bytes) wasmUi.setSlotThumb(s.slot, bytes);
+      }
+    }
+  }
+
+  function refreshTouchOverlay(force = false) {
+    if (!wasmUi || !useWasmTouch || !running) {
+      touchCanvas.hidden = true;
+      return;
+    }
+    const { w, h } = stagePixels();
+    wasmUi.updateTouchOverlay(touchCanvas, w, h, lastAspect, squareAspect(), menuOpen, force);
+  }
+
+  function renderWasmMenu(force = false) {
+    if (!wasmUi || !useWasmMenu || !menuOpen) {
+      menuCanvas.hidden = true;
+      return;
+    }
+    const { w, h } = stagePixels();
+    syncUiMetrics();
+    menuCanvas.hidden = false;
+    wasmUi.renderMenu(menuCanvas, w, h, force);
+  }
 
   function updateHudLabels() {
     hud.hidden = !running || hudMode === "hidden";
@@ -548,10 +660,38 @@ export async function createPlayer(target, options = {}) {
   }
 
   function layoutCanvases() {
-    const rect = stage.getBoundingClientRect();
+    const { rect, dpr, w: swPx, h: shPx } = stagePixels();
     const sw = Math.max(1, rect.width);
     const sh = Math.max(1, rect.height);
     const [pw, ph] = lastPicSize;
+
+    // When WASM touch controls are active (especially Bezel mode), let `wasmemu-ui.wasm`
+    // compute exact game_bounds so the canvas sits cleanly above/between bezel controls.
+    if (wasmUi && useWasmTouch && running) {
+      const placed = wasmUi.placeGame(swPx, shPx, pw, ph, lastAspect, squareAspect(), menuOpen);
+      if (Array.isArray(placed) && placed.length === 4 && placed[2] > 0 && placed[3] > 0) {
+        const lx = placed[0] / dpr;
+        const ty = placed[1] / dpr;
+        const cw = placed[2] / dpr;
+        const ch = placed[3] / dpr;
+        for (const c of [canvas2d, canvasGpu]) {
+          c.style.position = "absolute";
+          c.style.left = `${Math.round(lx)}px`;
+          c.style.top = `${Math.round(ty)}px`;
+          c.style.width = `${Math.max(1, Math.round(cw))}px`;
+          c.style.height = `${Math.max(1, Math.round(ch))}px`;
+          c.classList.toggle("is-smooth", smoothScaling);
+        }
+        if (gpuActive && gpuPresenter) {
+          gpuPresenter.resize(placed[2], placed[3]);
+          worker?.postMessage({ type: "viewport", width: placed[2], height: placed[3] });
+        }
+        refreshTouchOverlay(true);
+        if (menuOpen) renderWasmMenu(true);
+        return;
+      }
+    }
+
     let targetAspect = lastAspect > 0 ? lastAspect : pw / Math.max(1, ph);
     if (aspectMode === "4:3") targetAspect = 4 / 3;
     else if (aspectMode === "16:9") targetAspect = 16 / 9;
@@ -563,26 +703,29 @@ export async function createPlayer(target, options = {}) {
       h = sh;
       w = sh * targetAspect;
     }
-
     if (integerScale && !gpuActive && pw > 0 && ph > 0) {
       const factor = Math.max(1, Math.floor(Math.min(sw / pw, sh / ph)));
       w = pw * factor;
       h = ph * factor;
     }
-
+    const lx = (sw - w) * 0.5;
+    const ty = (sh - h) * 0.5;
     for (const c of [canvas2d, canvasGpu]) {
+      c.style.position = "absolute";
+      c.style.left = `${Math.round(lx)}px`;
+      c.style.top = `${Math.round(ty)}px`;
       c.style.width = `${Math.max(1, Math.round(w))}px`;
       c.style.height = `${Math.max(1, Math.round(h))}px`;
       c.classList.toggle("is-smooth", smoothScaling);
     }
 
     if (gpuActive && gpuPresenter) {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
       const rw = Math.max(1, Math.round(w * dpr));
       const rh = Math.max(1, Math.round(h * dpr));
       gpuPresenter.resize(rw, rh);
       worker?.postMessage({ type: "viewport", width: rw, height: rh });
     }
+    if (menuOpen) renderWasmMenu(true);
   }
 
   const resizeObserver = typeof ResizeObserver !== "undefined"
@@ -606,9 +749,7 @@ export async function createPlayer(target, options = {}) {
             // wait for gesture
           }
         }
-        if (audioCtx.state === "running") {
-          banner.hidden = true;
-        }
+        if (audioCtx.state === "running") banner.hidden = true;
         return;
       }
     }
@@ -645,16 +786,14 @@ export async function createPlayer(target, options = {}) {
         // ignore
       }
     }
-    if (audioCtx && audioCtx.state === "running") {
-      banner.hidden = true;
-    }
+    if (audioCtx && audioCtx.state === "running") banner.hidden = true;
   }
 
-  async function captureThumbnailDataUrl() {
+  async function captureThumbnailDataUrl(mime = "image/png") {
     try {
       if (gpuActive && gpuPresenter && typeof gpuPresenter.captureCanvas === "function") {
         const snap = gpuPresenter.captureCanvas(320);
-        if (snap && typeof snap.toDataURL === "function") return snap.toDataURL("image/jpeg", 0.72);
+        if (snap && typeof snap.toDataURL === "function") return snap.toDataURL(mime);
       }
       const thumb = document.createElement("canvas");
       const maxW = 240;
@@ -663,7 +802,7 @@ export async function createPlayer(target, options = {}) {
       thumb.height = Math.max(1, Math.round(canvas2d.height * scale));
       const tctx = thumb.getContext("2d");
       tctx.drawImage(canvas2d, 0, 0, thumb.width, thumb.height);
-      return thumb.toDataURL("image/jpeg", 0.72);
+      return thumb.toDataURL(mime);
     } catch {
       return null;
     }
@@ -672,9 +811,7 @@ export async function createPlayer(target, options = {}) {
   async function ensureGpuReady(assets) {
     if (assets.gpuUrl && !loadedGpuPlugins.has(assets.gpuUrl)) {
       const mod = await import(assets.gpuUrl);
-      if (typeof mod.register === "function") {
-        mod.register(registerGpuRenderer);
-      }
+      if (typeof mod.register === "function") mod.register(registerGpuRenderer);
       loadedGpuPlugins.add(assets.gpuUrl);
     }
     if (!gpuPresenter) {
@@ -697,6 +834,149 @@ export async function createPlayer(target, options = {}) {
     gpuFormats = registeredGpuFormats(gpuPresenter.backend);
   }
 
+  async function persistCorePrefs() {
+    if (!persistPrefs) return;
+    await storage.savePrefs(`core:${coreId}`, {
+      settings: coreSettings,
+      keyMap,
+      padMap,
+      touchMode,
+      touchOpacity,
+      touchScale,
+      touchLayoutText: savedTouchLayoutText,
+      aspect: aspectMode,
+      integerScale,
+      smoothScaling,
+      language: i18n.locale,
+    }).catch(() => {});
+  }
+
+  function applyWasmUiActions() {
+    if (!wasmUi) return;
+    const actions = wasmUi.takeActions();
+    if (!actions.length) return;
+    for (const act of actions) {
+      switch (act.action) {
+        case "set":
+          if (act.owner === "app") {
+            if (act.id === "aspect") {
+              const v = String(act.value || "").toLowerCase();
+              aspectMode = v === "console" || v === "4:3" || v === "16:9" || v === "stretch" ? v : "console";
+              layoutCanvases();
+            } else if (act.id === "integer_scale") {
+              integerScale = Boolean(act.value);
+              layoutCanvases();
+            } else if (act.id === "fullscreen") {
+              if (act.value) shell.requestFullscreen?.();
+              else if (document.fullscreenElement) document.exitFullscreen?.();
+            } else if (act.id === "show_fps") {
+              showStats = Boolean(act.value);
+              updateHudLabels();
+            } else if (act.id === "volume") {
+              volume = Math.max(0, Math.min(1, Number(act.value) / 100));
+              if (audioPlayer && !audioMuted) audioPlayer.setVolume(volume);
+            }
+          } else {
+            coreSettings[act.id] = act.value;
+            worker?.postMessage({ type: "set_setting", setting: act.id, value: act.value });
+          }
+          persistCorePrefs();
+          break;
+        case "save_slot":
+          pendingStateSaveSlot = act.slot ?? 0;
+          worker?.postMessage({ type: "save_state", slot: pendingStateSaveSlot });
+          break;
+        case "load_slot":
+          storage.loadState(currentGameKey, act.slot ?? 0).then((data) => {
+            if (data && worker) {
+              audioPlayer?.clear();
+              const copy = data.slice();
+              worker.postMessage({ type: "load_state", slot: act.slot ?? 0, bytes: copy.buffer }, [copy.buffer]);
+            }
+          });
+          break;
+        case "delete_slot":
+          storage.deleteState(currentGameKey, act.slot ?? 0).then(() => {
+            wasmUi?.setSlotThumb(act.slot ?? 0, null);
+            syncSlotsToUi().then(() => renderWasmMenu(true));
+          });
+          break;
+        case "reset":
+          audioPlayer?.clear();
+          worker?.postMessage({ type: "reset", hard: Boolean(act.hard) });
+          break;
+        case "screenshot":
+          captureThumbnailDataUrl("image/png").then(async (url) => {
+            if (!url) return;
+            const resp = await fetch(url);
+            downloadBlob(await resp.blob(), `${currentGameName || coreId}-shot.png`, "image/png");
+            showToast(i18n.t("toast.screenshotSaved"));
+          });
+          break;
+        case "export_save":
+          worker?.postMessage({ type: "export_save" });
+          break;
+        case "import_save":
+          saveImportInput.click();
+          break;
+        case "swap_disc":
+          discInput.click();
+          break;
+        case "open_another":
+          fileInput.click();
+          break;
+        case "close_game":
+          closeGame();
+          break;
+        case "rebind_key":
+          if (typeof act.control === "number" && act.key) {
+            keyMap[act.control] = act.key;
+            syncControlsViewToUi();
+            persistCorePrefs();
+          }
+          break;
+        case "rebind_pad":
+          if (typeof act.control === "number" && act.pad) {
+            padMap[act.control] = act.pad;
+            syncControlsViewToUi();
+            persistCorePrefs();
+          }
+          break;
+        case "reset_controls":
+          keyMap = buildDefaultKeyMap(coreHello?.buttons || []);
+          padMap = buildDefaultPadMap(coreHello?.buttons || []);
+          syncControlsViewToUi();
+          persistCorePrefs();
+          break;
+        case "touch_mode":
+          touchMode = act.mode || "auto";
+          layoutCanvases();
+          refreshTouchOverlay(true);
+          persistCorePrefs();
+          break;
+        case "touch_layout":
+          savedTouchLayoutText = act.text || "";
+          if (typeof act.opacity === "number") touchOpacity = act.opacity;
+          if (typeof act.scale === "number") touchScale = act.scale;
+          layoutCanvases();
+          refreshTouchOverlay(true);
+          persistCorePrefs();
+          break;
+        case "locale":
+          if (act.language) {
+            i18n.setLocale(act.language).then(() => {
+              updateHudLabels();
+              persistCorePrefs();
+              renderWasmMenu(true);
+            });
+          }
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
   function ensureWorker() {
     if (worker) return worker;
     const created = createModuleWorker(workerUrl);
@@ -717,20 +997,20 @@ export async function createPlayer(target, options = {}) {
           fileInput.removeAttribute("accept");
         }
 
-        // Restore persisted per-core settings & control bindings
         const savedPrefs = persistPrefs ? await storage.loadPrefs(`core:${coreId}`) : {};
         coreSettings = { ...(savedPrefs.settings || {}), ...(options.settings || {}) };
         keyMap = { ...buildDefaultKeyMap(coreHello.buttons), ...(savedPrefs.keyMap || {}), ...(options.keyMap || {}) };
         padMap = { ...buildDefaultPadMap(coreHello.buttons), ...(savedPrefs.padMap || {}) };
-        touchOverlay.configure(coreHello.buttons, coreMeta(coreId).touchProfile);
-        if (savedPrefs.touchMode && !options.touch) touchOverlay.setMode(savedPrefs.touchMode);
-        if (savedPrefs.touchOpacity && options.touchOpacity === undefined) touchOverlay.setOpacity(savedPrefs.touchOpacity);
-        if (savedPrefs.touchScale && options.touchScale === undefined) touchOverlay.setScale(savedPrefs.touchScale);
+        if (savedPrefs.touchMode && !options.touch) touchMode = savedPrefs.touchMode;
+        if (savedPrefs.touchOpacity && options.touchOpacity === undefined) touchOpacity = savedPrefs.touchOpacity;
+        if (savedPrefs.touchScale && options.touchScale === undefined) touchScale = savedPrefs.touchScale;
+        if (typeof savedPrefs.touchLayoutText === "string") savedTouchLayoutText = savedPrefs.touchLayoutText;
         if (savedPrefs.aspect && !options.aspect) aspectMode = savedPrefs.aspect;
         if (savedPrefs.integerScale !== undefined && options.integerScale === undefined) integerScale = Boolean(savedPrefs.integerScale);
         if (savedPrefs.smoothScaling !== undefined && options.smoothScaling === undefined) smoothScaling = Boolean(savedPrefs.smoothScaling);
         if (savedPrefs.language && !options.language) {
           await i18n.setLocale(savedPrefs.language);
+          wasmUi?.setLocale(i18n.locale);
         }
         emitEvent("coreLoaded", { coreId, hello: coreHello });
         if (pendingFileSource) {
@@ -751,7 +1031,41 @@ export async function createPlayer(target, options = {}) {
             if (s.value !== undefined) coreSettings[s.id] = s.value;
           }
         }
+        if (needsWasmUi) {
+          const ui = await ensureWasmUi();
+          if (ui && coreHello) {
+            ui.setLocale(i18n.locale);
+            ui.openGame(
+              coreHello,
+              {
+                title: currentGameName || coreId,
+                id: currentGameKey || coreId,
+                frameRate: msg.fps || 60,
+                changesDiscs: Boolean(coreMeta(coreId).multiFile || coreReadsFiles),
+              },
+              {
+                ...coreSettings,
+                aspect: aspectMode === "console" ? "Console" : aspectMode === "stretch" ? "Stretch" : aspectMode,
+                integer_scale: integerScale,
+                show_fps: showStats,
+                volume: Math.round(volume * 100),
+              },
+            );
+            ui.setTouchPrefs({
+              mode: useWasmTouch ? touchMode : "off",
+              opacity: touchOpacity,
+              scale: touchScale,
+              layoutText: savedTouchLayoutText,
+            });
+            if (currentControllerHint) {
+              ui.setInfo({ controller: currentControllerHint, square: squareAspect() });
+            }
+            syncControlsViewToUi();
+            await syncSlotsToUi();
+          }
+        }
         layoutCanvases();
+        refreshTouchOverlay(true);
         updateHudLabels();
         hideHudNow();
         shell.focus({ preventScroll: true });
@@ -765,6 +1079,15 @@ export async function createPlayer(target, options = {}) {
           fps: msg.fps,
           soundRate: activeSoundRate,
         });
+      } else if (msg.type === "controller") {
+        currentControllerHint = msg.controller ?? null;
+        if (wasmUi && useWasmTouch) {
+          if (wasmUi.setInfo({ controller: currentControllerHint, square: squareAspect() })) {
+            layoutCanvases();
+            refreshTouchOverlay(true);
+          }
+        }
+        emitEvent("controllerChange", { coreId, controller: currentControllerHint });
       } else if (msg.type === "frame") {
         if (gpuActive) {
           gpuActive = false;
@@ -835,6 +1158,7 @@ export async function createPlayer(target, options = {}) {
         const bytes = new Uint8Array(msg.bytes);
         if (msg.kind === "battery") {
           await storage.saveSave(currentGameKey, bytes);
+          wasmUi?.setInfo({ saveBytes: bytes.byteLength });
           if (msg.note === "manual") showToast(i18n.t("toast.batterySaved"));
           emitEvent("save", { kind: "battery", gameKey: currentGameKey, bytes });
         } else if (msg.kind === "card") {
@@ -842,11 +1166,14 @@ export async function createPlayer(target, options = {}) {
           emitEvent("save", { kind: "card", port: msg.port || 0, gameKey: currentGameKey, bytes });
         } else if (msg.kind === "state") {
           const slot = msg.slot ?? pendingStateSaveSlot;
-          const thumb = await captureThumbnailDataUrl();
+          const thumb = await captureThumbnailDataUrl("image/png");
           await storage.saveState(currentGameKey, slot, bytes, { thumb });
           showToast(i18n.t("toast.savedSlot", { slot: slot + 1 }));
           emitEvent("save", { kind: "state", slot, gameKey: currentGameKey, bytes });
-          if (menuOpen && activeTab === "states") renderMenuBody();
+          if (wasmUi) {
+            await syncSlotsToUi();
+            if (menuOpen) renderWasmMenu(true);
+          }
         }
       } else if (msg.type === "export") {
         if (msg.bytes) {
@@ -867,11 +1194,8 @@ export async function createPlayer(target, options = {}) {
       } else if (msg.type === "state_save_error") {
         showToast(i18n.t("toast.error", { message: msg.error || "save failed" }));
       } else if (msg.type === "setting_applied") {
-        if (msg.error) {
-          showToast(i18n.t("toast.error", { message: msg.error }));
-        } else if (msg.waits) {
-          showToast(i18n.t("toast.settingRestart"));
-        }
+        if (msg.error) showToast(i18n.t("toast.error", { message: msg.error }));
+        else if (msg.waits) showToast(i18n.t("toast.settingRestart"));
       } else if (msg.type === "disc") {
         if (msg.error) showToast(i18n.t("toast.error", { message: msg.error }));
         else showToast(i18n.t("toast.discSwapped", { name: msg.name || "disc" }));
@@ -901,6 +1225,7 @@ export async function createPlayer(target, options = {}) {
     });
     coreId = coreAssets.coreId;
     await ensureGpuReady(coreAssets);
+    if (needsWasmUi) ensureWasmUi();
     const w = ensureWorker();
     w.postMessage({ type: "load", coreUrl: coreAssets.wasmUrl });
     await new Promise((resolve, reject) => {
@@ -920,7 +1245,6 @@ export async function createPlayer(target, options = {}) {
   }
 
   async function prepareFilesFromHostSpec(inputGame, inputFiles) {
-    // Multi-file array provided explicitly by host app (e.g. .cue + .bin tracks or .gdi + tracks)
     if (Array.isArray(inputFiles) && inputFiles.length > 0) {
       const resolved = [];
       const companions = {};
@@ -981,7 +1305,6 @@ export async function createPlayer(target, options = {}) {
       };
     }
 
-    // Single game (File/Blob, ArrayBuffer/Uint8Array, or URL string)
     if (inputGame instanceof File || inputGame instanceof Blob) {
       const name = inputGame.name || options.gameName || "game";
       const bytes = new Uint8Array(await inputGame.arrayBuffer());
@@ -1016,6 +1339,7 @@ export async function createPlayer(target, options = {}) {
   async function startSessionWithSource(source) {
     currentGameName = source.name || "game";
     currentGameKey = options.gameId || `${coreId}:${simpleHash(currentGameName)}`;
+    currentControllerHint = null;
     showLoading(i18n.t("cover.starting"), 0.85);
 
     const saveBytes = await storage.loadSave(currentGameKey).catch(() => null);
@@ -1025,19 +1349,9 @@ export async function createPlayer(target, options = {}) {
       if (card && card.byteLength > 0) cards[port] = card.slice().buffer;
     }
 
-    const rect = stage.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const viewport = [
-      Math.max(1, Math.round(rect.width * dpr)),
-      Math.max(1, Math.round(rect.height * dpr)),
-    ];
-
-    // Transfer raw buffers cleanly where owned.
+    const { w: vpW, h: vpH } = stagePixels();
     const transfers = [];
-    const wireSource = {
-      name: source.name,
-      isDisc: Boolean(source.isDisc),
-    };
+    const wireSource = { name: source.name, isDisc: Boolean(source.isDisc) };
     if (source.files) {
       wireSource.files = source.files.map((f) => {
         if (f.bytes) {
@@ -1075,7 +1389,7 @@ export async function createPlayer(target, options = {}) {
         companionFiles,
         coreSettings,
         gpuFormats,
-        viewport,
+        viewport: [vpW, vpH],
         saveBytes: saveBuf,
         cards,
       },
@@ -1097,31 +1411,21 @@ export async function createPlayer(target, options = {}) {
     }
   }
 
-  async function persistCorePrefs() {
-    if (!persistPrefs) return;
-    await storage.savePrefs(`core:${coreId}`, {
-      settings: coreSettings,
-      keyMap,
-      padMap,
-      touchMode: touchOverlay.getMode(),
-      aspect: aspectMode,
-      integerScale,
-      smoothScaling,
-      language: i18n.locale,
-    }).catch(() => {});
-  }
-
   function closeGame() {
     const closedGame = currentGameName;
     running = false;
     paused = false;
     fastForward = false;
     menuOpen = false;
-    listeningKeyForButton = null;
+    currentControllerHint = null;
     heldKeys.clear();
-    touchOverlay.reset();
+    externalInput = { buttons: 0, axes: [0, 0, 0, 0], triggers: [0, 0] };
     navRepeater.reset();
     audioPlayer?.clear();
+    wasmUi?.touchClear();
+    wasmUi?.closeGame();
+    touchCanvas.hidden = true;
+    menuCanvas.hidden = true;
     try {
       worker?.postMessage({ type: "stop" });
     } catch {
@@ -1131,7 +1435,6 @@ export async function createPlayer(target, options = {}) {
     canvasGpu.hidden = true;
     canvas2d.hidden = false;
     gpuActive = false;
-    menuOverlay.hidden = true;
     banner.hidden = true;
     currentGameName = "";
     currentGameKey = "";
@@ -1141,523 +1444,22 @@ export async function createPlayer(target, options = {}) {
     emitEvent("close", { coreId, game: closedGame });
   }
 
-  // ---- Menu Rendering & 4-Way Gamepad/Keyboard Focus ----
-
-  const MENU_TABS = [
-    "quick",
-    allow.saveStates ? "states" : null,
-    allow.batterySaves ? "saves" : null,
-    allow.coreSettings ? "settings" : null,
-    allow.displaySettings ? "display" : null,
-    allow.controls ? "controls" : null,
-    allow.about ? "about" : null,
-  ].filter(Boolean);
-
-  function getFocusableItems() {
-    return Array.from(
-      menuBody.querySelectorAll("button:not(:disabled), select:not(:disabled), input:not(:disabled)"),
-    );
-  }
-
-  function applyMenuFocus(idx) {
-    const items = getFocusableItems();
-    for (const item of items) {
-      item.classList.remove("is-focused");
-      item.closest(".we-row")?.classList.remove("is-focused");
-    }
-    if (!items.length) return;
-    focusedIndex = ((idx % items.length) + items.length) % items.length;
-    const target = items[focusedIndex];
-    target.classList.add("is-focused");
-    target.closest(".we-row")?.classList.add("is-focused");
-    target.focus({ preventScroll: true });
-    target.scrollIntoView?.({ block: "nearest" });
-  }
-
-  function stepControlValue(elTarget, delta) {
-    if (!elTarget) return false;
-    if (elTarget.tagName === "SELECT") {
-      const next = Math.max(0, Math.min(elTarget.options.length - 1, elTarget.selectedIndex + delta));
-      if (next !== elTarget.selectedIndex) {
-        elTarget.selectedIndex = next;
-        elTarget.dispatchEvent(new Event("change"));
-      }
-      return true;
-    }
-    if (elTarget.tagName === "INPUT" && elTarget.type === "range") {
-      const step = Number(elTarget.step || 1);
-      const min = Number(elTarget.min || 0);
-      const max = Number(elTarget.max || 100);
-      const next = Math.max(min, Math.min(max, Number(elTarget.value) + delta * step));
-      elTarget.value = String(next);
-      elTarget.dispatchEvent(new Event("input"));
-      elTarget.dispatchEvent(new Event("change"));
-      return true;
-    }
-    return false;
-  }
-
-  function handleMenuNavAction(action) {
-    if (!menuOpen || listeningKeyForButton !== null) return;
-    const items = getFocusableItems();
-    if (action === "back") {
-      setMenuOpen(false);
-      return;
-    }
-    if (action === "prevTab" || action === "nextTab") {
-      const cur = MENU_TABS.indexOf(activeTab);
-      const next = (cur + (action === "nextTab" ? 1 : -1) + MENU_TABS.length) % MENU_TABS.length;
-      activeTab = MENU_TABS[next];
-      renderMenu();
-      return;
-    }
-    if (!items.length) return;
-    if (action === "down") {
-      applyMenuFocus(focusedIndex + 1);
-    } else if (action === "up") {
-      applyMenuFocus(focusedIndex - 1);
-    } else if (action === "left") {
-      stepControlValue(items[focusedIndex], -1);
-    } else if (action === "right") {
-      stepControlValue(items[focusedIndex], 1);
-    } else if (action === "confirm") {
-      const cur = items[focusedIndex];
-      if (!cur) return;
-      if (cur.tagName === "INPUT" && cur.type === "checkbox") {
-        cur.checked = !cur.checked;
-        cur.dispatchEvent(new Event("change"));
-      } else if (cur.tagName === "SELECT") {
-        stepControlValue(cur, 1);
-      } else {
-        cur.click();
-      }
-    }
-  }
-
-  function renderRow(labelText, controlNode, hintText = "", resetBadge = false) {
-    const row = el("div", "we-row");
-    const labelWrap = el("div", "we-row-label");
-    labelWrap.appendChild(el("span", "", labelText));
-    if (hintText) labelWrap.appendChild(el("span", "we-row-hint", hintText));
-    if (resetBadge) labelWrap.appendChild(el("span", "we-row-reset", i18n.t("settings.appliesOnReset")));
-    const ctrlWrap = el("div", "we-control");
-    ctrlWrap.appendChild(controlNode);
-    row.append(labelWrap, ctrlWrap);
-    return row;
-  }
-
-  async function renderMenuBody() {
-    menuBody.replaceChildren();
-    focusedIndex = 0;
-
-    if (activeTab === "quick") {
-      const addAction = (label, variant, onClick) => {
-        const cls = variant === "primary" ? "we-btn we-btn-primary" : variant === "danger" ? "we-btn we-btn-danger" : "we-btn";
-        const b = el("button", cls, label);
-        b.type = "button";
-        b.addEventListener("click", onClick);
-        menuBody.appendChild(b);
-      };
-      addAction(i18n.t("menu.resume"), "primary", () => setMenuOpen(false));
-      if (allow.reset) {
-        addAction(i18n.t("menu.reset"), "", () => {
-          audioPlayer?.clear();
-          worker?.postMessage({ type: "reset", hard: false });
-          setMenuOpen(false);
-        });
-        addAction(i18n.t("menu.hardReset"), "", () => {
-          audioPlayer?.clear();
-          worker?.postMessage({ type: "reset", hard: true });
-          setMenuOpen(false);
-        });
-      }
-      if (allow.screenshot) {
-        addAction(i18n.t("menu.screenshot"), "", async () => {
-          const url = await captureThumbnailDataUrl();
-          if (url) {
-            const resp = await fetch(url);
-            downloadBlob(await resp.blob(), `${currentGameName || coreId}-shot.jpg`, "image/jpeg");
-            showToast(i18n.t("toast.screenshotSaved"));
-          }
-        });
-      }
-      if (allow.discSwap && (coreMeta(coreId).multiFile || coreReadsFiles)) {
-        addAction(i18n.t("menu.swapDisc"), "", () => discInput.click());
-      }
-      if (allow.openGame) {
-        addAction(i18n.t("menu.openAnother"), "", () => fileInput.click());
-      }
-      if (allow.closeGame) {
-        addAction(i18n.t("menu.closeGame"), "danger", () => closeGame());
-      }
-    } else if (activeTab === "states") {
-      const existing = await storage.listStates(currentGameKey).catch(() => []);
-      const bySlot = new Map(existing.map((s) => [s.slot, s]));
-      const grid = el("div", "we-slot-grid");
-      for (let slot = 0; slot < saveSlotCount; slot++) {
-        const rec = bySlot.get(slot);
-        const card = el("div", "we-slot");
-        card.appendChild(el("strong", "", i18n.t("states.slot", { slot: slot + 1 })));
-        if (rec?.thumb) {
-          const img = document.createElement("img");
-          img.className = "we-slot-thumb";
-          img.src = rec.thumb;
-          img.alt = i18n.t("states.slot", { slot: slot + 1 });
-          card.appendChild(img);
-        } else {
-          card.appendChild(el("div", "we-slot-empty", rec ? `${Math.round(rec.bytesLen / 1024)} KiB` : i18n.t("states.empty")));
-        }
-        const actions = el("div", "we-slot-actions");
-        const saveBtn = el("button", "we-btn we-btn-primary", i18n.t("states.save"));
-        saveBtn.type = "button";
-        saveBtn.addEventListener("click", () => {
-          pendingStateSaveSlot = slot;
-          worker?.postMessage({ type: "save_state", slot });
-        });
-        const loadBtn = el("button", "we-btn", i18n.t("states.load"));
-        loadBtn.type = "button";
-        loadBtn.disabled = !rec;
-        loadBtn.addEventListener("click", async () => {
-          const data = await storage.loadState(currentGameKey, slot);
-          if (data) {
-            const copy = data.slice();
-            worker?.postMessage({ type: "load_state", slot, bytes: copy.buffer }, [copy.buffer]);
-          }
-        });
-        actions.append(saveBtn, loadBtn);
-        card.appendChild(actions);
-
-        const extra = el("div", "we-slot-actions");
-        const expBtn = el("button", "we-btn", i18n.t("states.export"));
-        expBtn.type = "button";
-        expBtn.disabled = !rec;
-        expBtn.addEventListener("click", async () => {
-          const data = await storage.loadState(currentGameKey, slot);
-          if (data) downloadBlob(data, `${currentGameName || coreId}-slot${slot + 1}.state`);
-        });
-        const impBtn = el("button", "we-btn", i18n.t("states.import"));
-        impBtn.type = "button";
-        impBtn.addEventListener("click", () => {
-          pendingStateImportSlot = slot;
-          stateImportInput.click();
-        });
-        extra.append(expBtn, impBtn);
-        if (rec) {
-          const delBtn = el("button", "we-btn we-btn-danger", i18n.t("states.delete"));
-          delBtn.type = "button";
-          delBtn.addEventListener("click", async () => {
-            await storage.deleteState(currentGameKey, slot);
-            showToast(i18n.t("toast.deletedSlot", { slot: slot + 1 }));
-            renderMenuBody();
-          });
-          extra.appendChild(delBtn);
-        }
-        card.appendChild(extra);
-        grid.appendChild(card);
-      }
-      menuBody.appendChild(grid);
-    } else if (activeTab === "saves") {
-      menuBody.appendChild(el("p", "we-cover-sub", i18n.t("saves.info")));
-      const saveNow = el("button", "we-btn we-btn-primary", i18n.t("saves.saveNow"));
-      saveNow.type = "button";
-      saveNow.addEventListener("click", () => worker?.postMessage({ type: "request_battery_save", note: "manual" }));
-      const expBtn = el("button", "we-btn", i18n.t("saves.export"));
-      expBtn.type = "button";
-      expBtn.addEventListener("click", () => worker?.postMessage({ type: "export_save" }));
-      const impBtn = el("button", "we-btn", i18n.t("saves.import"));
-      impBtn.type = "button";
-      impBtn.addEventListener("click", () => saveImportInput.click());
-      const row = el("div", "we-btn-row");
-      row.append(saveNow, expBtn, impBtn);
-      menuBody.appendChild(row);
-    } else if (activeTab === "settings") {
-      const groups = groupSettings(coreHello?.settings || []);
-      if (!groups.length) {
-        menuBody.appendChild(el("p", "we-cover-sub", i18n.t("settings.none")));
-      } else {
-        for (const group of groups) {
-          menuBody.appendChild(el("h4", "we-section-title", i18n.t(`categories.${group.category}`)));
-          for (const s of group.items) {
-            const currentVal = Object.prototype.hasOwnProperty.call(coreSettings, s.id)
-              ? coreSettings[s.id]
-              : s.default;
-            let control;
-            if (s.kind === "toggle") {
-              control = document.createElement("input");
-              control.type = "checkbox";
-              control.checked = Boolean(currentVal);
-              control.addEventListener("change", () => {
-                coreSettings[s.id] = control.checked;
-                worker?.postMessage({ type: "set_setting", setting: s.id, value: control.checked });
-                persistCorePrefs();
-              });
-            } else if (s.kind === "choice") {
-              control = el("select", "we-select");
-              for (const choice of s.choices || []) {
-                const opt = document.createElement("option");
-                opt.value = String(choice);
-                opt.textContent = i18n.coreSettingValue(choice);
-                if (String(choice) === String(currentVal)) opt.selected = true;
-                control.appendChild(opt);
-              }
-              control.addEventListener("change", () => {
-                coreSettings[s.id] = control.value;
-                worker?.postMessage({ type: "set_setting", setting: s.id, value: control.value });
-                persistCorePrefs();
-              });
-            } else {
-              const wrap = el("div", "we-control");
-              const range = el("input", "we-range");
-              range.type = "range";
-              range.min = String(s.min ?? 0);
-              range.max = String(s.max ?? 100);
-              range.step = String(s.step ?? 1);
-              range.value = String(currentVal ?? s.default ?? 0);
-              const valLabel = el("span", "we-row-hint", `${range.value}${s.unit || ""}`);
-              range.addEventListener("input", () => {
-                valLabel.textContent = `${range.value}${s.unit || ""}`;
-              });
-              range.addEventListener("change", () => {
-                const num = Number(range.value);
-                coreSettings[s.id] = num;
-                worker?.postMessage({ type: "set_setting", setting: s.id, value: num });
-                persistCorePrefs();
-              });
-              wrap.append(range, valLabel);
-              control = wrap;
-            }
-            menuBody.appendChild(
-              renderRow(
-                i18n.coreSettingLabel(s.id, s.name || s.id),
-                control,
-                i18n.coreSettingDesc(s.id),
-                Boolean(s.at_reset),
-              ),
-            );
-          }
-        }
-        const resetDefaults = el("button", "we-btn we-btn-danger", i18n.t("settings.resetDefaults"));
-        resetDefaults.type = "button";
-        resetDefaults.addEventListener("click", () => {
-          coreSettings = {};
-          for (const s of coreHello?.settings || []) {
-            coreSettings[s.id] = s.default;
-            worker?.postMessage({ type: "set_setting", setting: s.id, value: s.default });
-          }
-          persistCorePrefs();
-          renderMenuBody();
-        });
-        menuBody.appendChild(resetDefaults);
-      }
-    } else if (activeTab === "display") {
-      // Aspect ratio
-      const aspectSel = el("select", "we-select");
-      for (const [val, key] of [
-        ["console", "settings.aspectConsole"],
-        ["4:3", "settings.aspect43"],
-        ["16:9", "settings.aspect169"],
-        ["stretch", "settings.aspectStretch"],
-      ]) {
-        const opt = document.createElement("option");
-        opt.value = val;
-        opt.textContent = i18n.t(key);
-        if (val === aspectMode) opt.selected = true;
-        aspectSel.appendChild(opt);
-      }
-      aspectSel.addEventListener("change", () => {
-        aspectMode = aspectSel.value;
-        layoutCanvases();
-        persistCorePrefs();
-      });
-      menuBody.appendChild(renderRow(i18n.t("settings.aspect"), aspectSel));
-
-      const intChk = document.createElement("input");
-      intChk.type = "checkbox";
-      intChk.checked = integerScale;
-      intChk.addEventListener("change", () => {
-        integerScale = intChk.checked;
-        layoutCanvases();
-        persistCorePrefs();
-      });
-      menuBody.appendChild(renderRow(i18n.t("settings.integerScale"), intChk));
-
-      const smoothChk = document.createElement("input");
-      smoothChk.type = "checkbox";
-      smoothChk.checked = smoothScaling;
-      smoothChk.addEventListener("change", () => {
-        smoothScaling = smoothChk.checked;
-        layoutCanvases();
-        persistCorePrefs();
-      });
-      menuBody.appendChild(renderRow(i18n.t("settings.smoothFilter"), smoothChk));
-
-      const statsChk = document.createElement("input");
-      statsChk.type = "checkbox";
-      statsChk.checked = showStats;
-      statsChk.addEventListener("change", () => {
-        showStats = statsChk.checked;
-        updateHudLabels();
-      });
-      menuBody.appendChild(renderRow(i18n.t("settings.showStats"), statsChk));
-
-      // Volume
-      const volWrap = el("div", "we-control");
-      const volRange = el("input", "we-range");
-      volRange.type = "range";
-      volRange.min = "0";
-      volRange.max = "100";
-      volRange.step = "5";
-      volRange.value = String(Math.round(volume * 100));
-      const volVal = el("span", "we-row-hint", `${volRange.value}%`);
-      volRange.addEventListener("input", () => {
-        volume = Number(volRange.value) / 100;
-        volVal.textContent = `${volRange.value}%`;
-        if (audioPlayer && !audioMuted) audioPlayer.setVolume(volume);
-      });
-      volWrap.append(volRange, volVal);
-      menuBody.appendChild(renderRow(i18n.t("settings.volume"), volWrap));
-
-      // Language (all 16 emuforge locales)
-      const langSel = el("select", "we-select");
-      const autoOpt = document.createElement("option");
-      autoOpt.value = "auto";
-      autoOpt.textContent = i18n.t("settings.languageAuto");
-      langSel.appendChild(autoOpt);
-      for (const loc of SUPPORTED_LOCALES) {
-        const opt = document.createElement("option");
-        opt.value = loc.code;
-        opt.textContent = loc.name;
-        if (loc.code === i18n.locale) opt.selected = true;
-        langSel.appendChild(opt);
-      }
-      langSel.addEventListener("change", async () => {
-        await i18n.setLocale(langSel.value);
-        updateHudLabels();
-        renderMenu();
-        persistCorePrefs();
-      });
-      menuBody.appendChild(renderRow(i18n.t("settings.language"), langSel));
-    } else if (activeTab === "controls") {
-      menuBody.appendChild(el("p", "we-cover-sub", i18n.t("controls.menuToggleHint")));
-      menuBody.appendChild(
-        renderRow(
-          i18n.t("controls.gamepad"),
-          el("span", "we-row-hint", connectedPadName
-            ? i18n.t("controls.gamepadConnected", { name: connectedPadName })
-            : i18n.t("controls.gamepadNone")),
-        ),
-      );
-
-      const touchSel = el("select", "we-select");
-      for (const [val, key] of [
-        ["auto", "controls.touchAuto"],
-        ["on", "controls.touchOn"],
-        ["off", "controls.touchOff"],
-      ]) {
-        const opt = document.createElement("option");
-        opt.value = val;
-        opt.textContent = i18n.t(key);
-        if (val === touchOverlay.getMode()) opt.selected = true;
-        touchSel.appendChild(opt);
-      }
-      touchSel.addEventListener("change", () => {
-        touchOverlay.setMode(touchSel.value);
-        persistCorePrefs();
-      });
-      menuBody.appendChild(renderRow(i18n.t("controls.touchMode"), touchSel));
-
-      const opRange = el("input", "we-range");
-      opRange.type = "range";
-      opRange.min = "25";
-      opRange.max = "100";
-      opRange.step = "5";
-      opRange.value = "72";
-      opRange.addEventListener("input", () => touchOverlay.setOpacity(Number(opRange.value) / 100));
-      menuBody.appendChild(renderRow(i18n.t("controls.touchOpacity"), opRange));
-
-      const scRange = el("input", "we-range");
-      scRange.type = "range";
-      scRange.min = "75";
-      scRange.max = "135";
-      scRange.step = "5";
-      scRange.value = "100";
-      scRange.addEventListener("input", () => touchOverlay.setScale(Number(scRange.value) / 100));
-      menuBody.appendChild(renderRow(i18n.t("controls.touchScale"), scRange));
-
-      menuBody.appendChild(el("h4", "we-section-title", i18n.t("controls.keyboard")));
-      const defs = coreHello?.buttons || [];
-      for (let i = 0; i < defs.length && i < 32; i++) {
-        const btnDef = defs[i];
-        const mapBtn = el(
-          "button",
-          "we-btn",
-          listeningKeyForButton === i ? i18n.t("controls.pressKey") : formatKeyCode(keyMap[i]),
-        );
-        mapBtn.type = "button";
-        mapBtn.addEventListener("click", () => {
-          listeningKeyForButton = i;
-          renderMenuBody();
-        });
-        menuBody.appendChild(renderRow(btnDef.name || `Button ${i + 1}`, mapBtn));
-      }
-
-      const resetBtn = el("button", "we-btn we-btn-danger", i18n.t("controls.resetControls"));
-      resetBtn.type = "button";
-      resetBtn.addEventListener("click", () => {
-        keyMap = buildDefaultKeyMap(coreHello?.buttons || []);
-        padMap = buildDefaultPadMap(coreHello?.buttons || []);
-        persistCorePrefs();
-        renderMenuBody();
-      });
-      menuBody.appendChild(resetBtn);
-    } else if (activeTab === "about") {
-      const backend = gpuActive && gpuPresenter ? gpuPresenter.backend.toUpperCase() : "2D Canvas";
-      menuBody.appendChild(renderRow(i18n.t("about.core"), el("span", "we-row-hint", coreId)));
-      menuBody.appendChild(
-        renderRow(i18n.t("about.version"), el("span", "we-row-hint", coreAssets?.version || coreHello?.emulator?.version || "-")),
-      );
-      menuBody.appendChild(renderRow(i18n.t("about.backend"), el("span", "we-row-hint", backend)));
-      menuBody.appendChild(renderRow(i18n.t("about.channel"), el("span", "we-row-hint", coreAssets?.channel || options.channel || "stable")));
-      menuBody.appendChild(renderRow(i18n.t("about.license"), el("span", "we-row-hint", coreAssets?.license || "Open Source")));
-      menuBody.appendChild(el("p", "we-cover-sub", i18n.t("about.noBios")));
-    }
-
-    if (menuOpen) applyMenuFocus(0);
-  }
-
-  function renderMenu() {
-    menuTitle.textContent = `${i18n.t("menu.title")} (${coreId})`;
-    menuCloseBtn.textContent = i18n.t("menu.close");
-    menuFoot.textContent = i18n.t("menu.navHint");
-    menuRail.replaceChildren();
-    for (const tab of MENU_TABS) {
-      const btn = el("button", `we-tab ${tab === activeTab ? "is-active" : ""}`, i18n.t(`menu.tabs.${tab}`));
-      btn.type = "button";
-      btn.addEventListener("click", () => {
-        activeTab = tab;
-        listeningKeyForButton = null;
-        renderMenu();
-      });
-      menuRail.appendChild(btn);
-    }
-    renderMenuBody();
-  }
-
   function setMenuOpen(open) {
     if (!running && open) return;
     menuOpen = Boolean(open);
-    listeningKeyForButton = null;
     paused = menuOpen;
     if (paused) audioPlayer?.clear();
     worker?.postMessage({ type: "pause", paused });
     if (menuOpen) {
       heldKeys.clear();
-      touchOverlay.reset();
       navRepeater.reset();
+      wasmUi?.touchClear();
     }
 
-    if (menuMode === "none") {
-      menuOverlay.hidden = true;
+    if (!useWasmMenu) {
+      menuCanvas.hidden = true;
+      refreshTouchOverlay(true);
+      layoutCanvases();
       updateHudLabels();
       if (!menuOpen) {
         shell.focus({ preventScroll: true });
@@ -1671,22 +1473,37 @@ export async function createPlayer(target, options = {}) {
         backend: gpuActive && gpuPresenter ? gpuPresenter.backend : "2d",
         stats: { ...lastStats },
       });
-      emitEvent(menuOpen ? "menuOpen" : "menuClose", { tab: activeTab, custom: true });
+      emitEvent(menuOpen ? "menuOpen" : "menuClose", { tab: "custom", custom: true });
       return;
     }
 
-    menuOverlay.hidden = !menuOpen;
+    if (wasmUi) {
+      wasmUi.setMenuOpen(menuOpen);
+      if (menuOpen) {
+        syncControlsViewToUi();
+        syncSlotsToUi().then(() => renderWasmMenu(true));
+        renderWasmMenu(true);
+      } else {
+        menuCanvas.hidden = true;
+      }
+    }
+    refreshTouchOverlay(true);
+    layoutCanvases();
     updateHudLabels();
-    if (menuOpen) {
-      renderMenu();
-    } else {
+    if (!menuOpen) {
       shell.focus({ preventScroll: true });
       hideHudNow();
     }
-    emitEvent(menuOpen ? "menuOpen" : "menuClose", { tab: activeTab, custom: false });
+    emitEvent("menuToggle", {
+      open: menuOpen,
+      coreId,
+      hello: coreHello,
+      settings: { ...coreSettings },
+      backend: gpuActive && gpuPresenter ? gpuPresenter.backend : "2d",
+      stats: { ...lastStats },
+    });
+    emitEvent(menuOpen ? "menuOpen" : "menuClose", { tab: "wasm", custom: false });
   }
-
-  // ---- Input Loop (Keyboard + Touch + Multi-Player Gamepads) ----
 
   function computeKeyboardMask() {
     let mask = 0;
@@ -1706,11 +1523,9 @@ export async function createPlayer(target, options = {}) {
         ? navigator.getGamepads()
         : [];
       const activePads = [];
-      connectedPadName = "";
       for (let i = 0; i < (rawPads?.length || 0); i++) {
         const gp = rawPads[i];
         if (!gp || gp.connected === false) continue;
-        if (!connectedPadName) connectedPadName = String(gp.id || `Gamepad ${i + 1}`);
         activePads.push(sampleGamepad(gp, coreHello?.buttons, padMap));
       }
 
@@ -1721,11 +1536,14 @@ export async function createPlayer(target, options = {}) {
       prevMenuChord = anyMenuChord;
 
       if (activePads.some((p) => p.active)) {
-        touchOverlay.noteGamepadActivity();
+        if (wasmUi?.noteGamepad()) {
+          layoutCanvases();
+          refreshTouchOverlay(true);
+        }
       }
 
       if (menuOpen) {
-        if (activePads.length > 0) {
+        if (useWasmMenu && wasmUi && activePads.length > 0) {
           const mergedNav = {
             up: activePads.some((p) => p.nav.up),
             down: activePads.some((p) => p.nav.down),
@@ -1736,8 +1554,25 @@ export async function createPlayer(target, options = {}) {
             prevTab: activePads.some((p) => p.nav.prevTab),
             nextTab: activePads.some((p) => p.nav.nextTab),
           };
+          const mapNav = {
+            up: MENU_BUTTON.Up,
+            down: MENU_BUTTON.Down,
+            left: MENU_BUTTON.Left,
+            right: MENU_BUTTON.Right,
+            confirm: MENU_BUTTON.South,
+            back: MENU_BUTTON.East,
+            prevTab: MENU_BUTTON.L1,
+            nextTab: MENU_BUTTON.R1,
+          };
           for (const act of navRepeater.step(mergedNav, now)) {
-            handleMenuNavAction(act);
+            const code = mapNav[act];
+            if (code !== undefined) {
+              wasmUi.menuInputSource(true);
+              const resume = wasmUi.menuPress(code);
+              applyWasmUiActions();
+              if (resume) setMenuOpen(false);
+              else renderWasmMenu(false);
+            }
           }
         }
         return;
@@ -1745,24 +1580,50 @@ export async function createPlayer(target, options = {}) {
 
       if (!running || !worker) return;
 
-      // Player 0 merges keyboard + touch + gamepad 0
       const p0Pad = activePads[0] || { buttons: 0, axes: [0, 0, 0, 0], triggers: [0, 0] };
-      const p0Buttons = (computeKeyboardMask() | touchInput.buttons | p0Pad.buttons) >>> 0;
+      let touchBtns = 0;
+      let touchAxes = [0, 0, 0, 0];
+      let touchTrigs = [0, 0];
+      if (wasmUi && useWasmTouch) {
+        const ti = wasmUi.getTouchInput(lastPicSize[0], lastPicSize[1]);
+        touchBtns = ti.buttons >>> 0;
+        touchAxes = ti.axes || [0, 0, 0, 0];
+        touchTrigs = ti.triggers || [0, 0];
+        if (ti.pointer) {
+          if (ti.pointer.dot) {
+            worker.postMessage({
+              type: "pointer",
+              dot: [
+                ti.pointer.dot[0] / Math.max(1, lastPicSize[0]),
+                ti.pointer.dot[1] / Math.max(1, lastPicSize[1]),
+              ],
+              buttons: [Boolean(ti.pointer.pressed), false],
+            });
+          } else {
+            worker.postMessage({ type: "pointer", dot: [0, 0], buttons: [false, false] });
+          }
+        }
+      }
+
+      const p0Buttons = (computeKeyboardMask() | touchBtns | (externalInput.buttons >>> 0) | p0Pad.buttons) >>> 0;
       const p0Axes = [
-        p0Pad.axes[0] || touchInput.axes[0],
-        p0Pad.axes[1] || touchInput.axes[1],
-        p0Pad.axes[2] || touchInput.axes[2],
-        p0Pad.axes[3] || touchInput.axes[3],
+        p0Pad.axes[0] || touchAxes[0] || externalInput.axes[0] || 0,
+        p0Pad.axes[1] || touchAxes[1] || externalInput.axes[1] || 0,
+        p0Pad.axes[2] || touchAxes[2] || externalInput.axes[2] || 0,
+        p0Pad.axes[3] || touchAxes[3] || externalInput.axes[3] || 0,
+      ];
+      const p0Triggers = [
+        Math.max(p0Pad.triggers[0] || 0, touchTrigs[0] || 0, externalInput.triggers[0] || 0),
+        Math.max(p0Pad.triggers[1] || 0, touchTrigs[1] || 0, externalInput.triggers[1] || 0),
       ];
       worker.postMessage({
         type: "input",
         player: 0,
         buttons: p0Buttons,
         axes: p0Axes,
-        triggers: p0Pad.triggers,
+        triggers: p0Triggers,
       });
 
-      // Additional connected gamepads drive players 1..3
       for (let p = 1; p < activePads.length && p < 4; p++) {
         worker.postMessage({
           type: "input",
@@ -1776,58 +1637,203 @@ export async function createPlayer(target, options = {}) {
     rafId = requestAnimationFrame(frameLoop);
   }
 
-  // ---- Event Listeners ----
+  // ---- Touch overlay pointer events (real forge_app::touch_controls in wasmemu-ui.wasm) ----
 
-  shell.addEventListener("pointermove", () => pingHud());
-  shell.addEventListener("pointerleave", () => hideHudNow());
-  shell.addEventListener("pointerdown", (ev) => {
-    unlockAudioFromGesture();
-    if (ev.pointerType === "touch") {
-      touchOverlay.noteTouchActivity();
+  function handleWasmTouchPointer(phase, ev) {
+    if (!wasmUi || !useWasmTouch || !running || menuOpen) return false;
+    if (ev.pointerType !== "touch" && touchMode !== "on") return false;
+    const { rect, dpr, w, h } = stagePixels();
+    const x = (ev.clientX - rect.left) * dpr;
+    const y = (ev.clientY - rect.top) * dpr;
+    const flags = wasmUi.touchEvent(phase, ev.pointerId | 0, x, y, w, h, lastAspect, squareAspect());
+    if (flags & TOUCH_DISABLED) return false;
+    ev.preventDefault();
+    if (phase === 0) stage.setPointerCapture?.(ev.pointerId);
+    if (flags & TOUCH_OPEN_MENU) {
+      setMenuOpen(true);
+      return true;
     }
+    if (flags & TOUCH_LAYOUT_CHANGED) {
+      layoutCanvases();
+      refreshTouchOverlay(true);
+    } else if (flags & TOUCH_INPUT_CHANGED) {
+      refreshTouchOverlay(false);
+    }
+    return true;
+  }
+
+  stage.addEventListener("pointerdown", (ev) => {
+    unlockAudioFromGesture();
     pingHud();
+    if (!menuOpen && handleWasmTouchPointer(0, ev)) return;
+  });
+  stage.addEventListener("pointermove", (ev) => {
+    pingHud();
+    if (!menuOpen && ev.pointerType === "touch") {
+      handleWasmTouchPointer(1, ev);
+    }
+  });
+  stage.addEventListener("pointerup", (ev) => {
+    if (!menuOpen && ev.pointerType === "touch") {
+      handleWasmTouchPointer(2, ev);
+    }
+  });
+  stage.addEventListener("pointercancel", (ev) => {
+    if (!menuOpen && ev.pointerType === "touch") {
+      handleWasmTouchPointer(3, ev);
+    }
   });
 
-  // Direct pointer/touch forwarding on game canvases (DS touchscreen, lightgun, mouse)
+  // ---- WASM Mini-Frontend Menu Canvas Events ----
+
+  function menuCoords(ev) {
+    const { rect, dpr } = stagePixels();
+    return {
+      x: (ev.clientX - rect.left) * dpr,
+      y: (ev.clientY - rect.top) * dpr,
+    };
+  }
+
+  menuCanvas.addEventListener("pointermove", (ev) => {
+    if (!wasmUi || !menuOpen) return;
+    const { x, y } = menuCoords(ev);
+    if (ev.pointerType === "touch" && menuTouchStartY !== null) {
+      const dy = menuTouchLastY - y;
+      menuTouchLastY = y;
+      if (Math.abs(y - menuTouchStartY) > 12) menuTouchMoved = true;
+      if (menuTouchMoved) {
+        wasmUi.menuScroll(dy);
+        renderWasmMenu(false);
+      }
+      return;
+    }
+    if (menuDragging) {
+      wasmUi.menuDrag(1, x, y);
+      applyWasmUiActions();
+      renderWasmMenu(false);
+      return;
+    }
+    const over = wasmUi.menuHover(true, x, y);
+    menuCanvas.style.cursor = over ? "pointer" : "default";
+    renderWasmMenu(false);
+  });
+
+  menuCanvas.addEventListener("pointerleave", () => {
+    if (!wasmUi || !menuOpen) return;
+    wasmUi.menuHover(false, 0, 0);
+    menuCanvas.style.cursor = "default";
+    renderWasmMenu(false);
+  });
+
+  menuCanvas.addEventListener("pointerdown", (ev) => {
+    if (!wasmUi || !menuOpen) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    wasmUi.menuInputSource(false);
+    const { x, y } = menuCoords(ev);
+    if (ev.button === 2) {
+      const resume = wasmUi.menuPoint(x, y, 2);
+      applyWasmUiActions();
+      if (resume) setMenuOpen(false);
+      else renderWasmMenu(false);
+      return;
+    }
+    if (ev.pointerType === "touch") {
+      menuTouchStartY = y;
+      menuTouchLastY = y;
+      menuTouchMoved = false;
+      menuCanvas.setPointerCapture?.(ev.pointerId);
+      if (wasmUi.menuDrag(0, x, y)) {
+        menuDragging = true;
+        applyWasmUiActions();
+        renderWasmMenu(false);
+      }
+      return;
+    }
+    if (wasmUi.menuDrag(0, x, y)) {
+      menuDragging = true;
+      menuCanvas.setPointerCapture?.(ev.pointerId);
+      applyWasmUiActions();
+      renderWasmMenu(false);
+      return;
+    }
+    const resume = wasmUi.menuPoint(x, y, 0);
+    applyWasmUiActions();
+    if (resume) setMenuOpen(false);
+    else renderWasmMenu(false);
+  });
+
+  menuCanvas.addEventListener("pointerup", (ev) => {
+    if (!wasmUi || !menuOpen) return;
+    const { x, y } = menuCoords(ev);
+    if (menuDragging) {
+      menuDragging = false;
+      wasmUi.menuDrag(2, x, y);
+      applyWasmUiActions();
+      renderWasmMenu(false);
+    } else if (ev.pointerType === "touch" && menuTouchStartY !== null) {
+      const wasTap = !menuTouchMoved;
+      menuTouchStartY = null;
+      menuTouchLastY = null;
+      menuTouchMoved = false;
+      if (wasTap) {
+        const resume = wasmUi.menuPoint(x, y, 1);
+        applyWasmUiActions();
+        if (resume) setMenuOpen(false);
+        else renderWasmMenu(false);
+      }
+    }
+  });
+
+  menuCanvas.addEventListener("wheel", (ev) => {
+    if (!wasmUi || !menuOpen) return;
+    ev.preventDefault();
+    wasmUi.menuScroll(ev.deltaY);
+    renderWasmMenu(false);
+  }, { passive: false });
+
+  menuCanvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
+
+  // Direct pointer forwarding on game canvases (mouse lightgun / DS touchscreen)
   const forwardCanvasPointer = (canvas, ev, down) => {
     if (!running || menuOpen || !worker) return;
+    if (ev.pointerType === "touch" && useWasmTouch) return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
     const y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
     const leftDown = down !== null ? down : (ev.buttons & 1) !== 0;
     const rightDown = (ev.buttons & 2) !== 0;
-    worker.postMessage({
-      type: "pointer",
-      dot: [x, y],
-      buttons: [leftDown, rightDown],
-    });
+    worker.postMessage({ type: "pointer", dot: [x, y], buttons: [leftDown, rightDown] });
   };
   for (const c of [canvas2d, canvasGpu]) {
     c.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType === "touch" && useWasmTouch) return;
       c.setPointerCapture?.(ev.pointerId);
       forwardCanvasPointer(c, ev, true);
     });
     c.addEventListener("pointermove", (ev) => {
-      if (ev.buttons !== 0 || ev.pointerType === "mouse") {
-        forwardCanvasPointer(c, ev, null);
-      }
+      if (ev.pointerType === "touch" && useWasmTouch) return;
+      if (ev.buttons !== 0 || ev.pointerType === "mouse") forwardCanvasPointer(c, ev, null);
     });
-    const endPtr = (ev) => forwardCanvasPointer(c, ev, false);
+    const endPtr = (ev) => {
+      if (ev.pointerType === "touch" && useWasmTouch) return;
+      forwardCanvasPointer(c, ev, false);
+    };
     c.addEventListener("pointerup", endPtr);
     c.addEventListener("pointercancel", endPtr);
   }
 
+  // ---- Keyboard Events ----
+
+  shell.addEventListener("pointerleave", () => hideHudNow());
   shell.addEventListener("keydown", (ev) => {
     unlockAudioFromGesture();
-    if (listeningKeyForButton !== null) {
+    if (menuOpen && useWasmMenu && wasmUi?.isCapturingInput()) {
       ev.preventDefault();
-      if (ev.code !== "Escape") {
-        keyMap[listeningKeyForButton] = ev.code;
-        persistCorePrefs();
-      }
-      listeningKeyForButton = null;
-      renderMenuBody();
+      wasmUi.menuKeyCapture(ev.code);
+      applyWasmUiActions();
+      renderWasmMenu(true);
       return;
     }
 
@@ -1838,22 +1844,35 @@ export async function createPlayer(target, options = {}) {
     }
 
     if (menuOpen) {
-      if (ev.code === "ArrowDown") {
+      if (!useWasmMenu || !wasmUi) return;
+      const keyMapMenu = {
+        ArrowUp: MENU_BUTTON.Up,
+        KeyW: MENU_BUTTON.Up,
+        ArrowDown: MENU_BUTTON.Down,
+        KeyS: MENU_BUTTON.Down,
+        ArrowLeft: MENU_BUTTON.Left,
+        KeyA: MENU_BUTTON.Left,
+        ArrowRight: MENU_BUTTON.Right,
+        KeyD: MENU_BUTTON.Right,
+        Enter: MENU_BUTTON.South,
+        NumpadEnter: MENU_BUTTON.South,
+        KeyZ: MENU_BUTTON.South,
+        Backspace: MENU_BUTTON.East,
+        KeyX: MENU_BUTTON.East,
+        KeyC: MENU_BUTTON.West,
+        KeyV: MENU_BUTTON.North,
+        BracketLeft: MENU_BUTTON.L1,
+        BracketRight: MENU_BUTTON.R1,
+        Space: MENU_BUTTON.Start,
+      };
+      const code = keyMapMenu[ev.code];
+      if (code !== undefined) {
         ev.preventDefault();
-        handleMenuNavAction("down");
-      } else if (ev.code === "ArrowUp") {
-        ev.preventDefault();
-        handleMenuNavAction("up");
-      } else if (ev.code === "ArrowLeft") {
-        if (stepControlValue(getFocusableItems()[focusedIndex], -1)) ev.preventDefault();
-      } else if (ev.code === "ArrowRight") {
-        if (stepControlValue(getFocusableItems()[focusedIndex], 1)) ev.preventDefault();
-      } else if (ev.code === "BracketLeft") {
-        ev.preventDefault();
-        handleMenuNavAction("prevTab");
-      } else if (ev.code === "BracketRight") {
-        ev.preventDefault();
-        handleMenuNavAction("nextTab");
+        wasmUi.menuInputSource(false);
+        const resume = wasmUi.menuPress(code);
+        applyWasmUiActions();
+        if (resume) setMenuOpen(false);
+        else renderWasmMenu(false);
       }
       return;
     }
@@ -1870,25 +1889,22 @@ export async function createPlayer(target, options = {}) {
 
   shell.addEventListener("blur", () => {
     heldKeys.clear();
+    wasmUi?.touchClear();
   });
 
-  // Drag and drop single or multiple files directly onto the player
+  // Drag and drop ROMs
   shell.addEventListener("dragover", (ev) => {
     if (!allow.openGame) return;
     ev.preventDefault();
     cover.classList.add("is-dragover");
   });
-  shell.addEventListener("dragleave", () => {
-    cover.classList.remove("is-dragover");
-  });
+  shell.addEventListener("dragleave", () => cover.classList.remove("is-dragover"));
   shell.addEventListener("drop", (ev) => {
     if (!allow.openGame) return;
     ev.preventDefault();
     cover.classList.remove("is-dragover");
     const files = Array.from(ev.dataTransfer?.files || []);
-    if (files.length > 0) {
-      loadGame(files);
-    }
+    if (files.length > 0) loadGame(files);
   });
 
   // HUD & cover buttons
@@ -1900,23 +1916,16 @@ export async function createPlayer(target, options = {}) {
   });
   banner.addEventListener("click", () => unlockAudioFromGesture());
   menuPill.addEventListener("click", () => setMenuOpen(!menuOpen));
-  menuCloseBtn.addEventListener("click", () => setMenuOpen(false));
-  menuOverlay.addEventListener("click", (ev) => {
-    if (ev.target === menuOverlay) setMenuOpen(false);
-  });
-
   ffPill.addEventListener("click", () => {
     fastForward = !fastForward;
     worker?.postMessage({ type: "fast_forward", on: fastForward });
     updateHudLabels();
   });
-
   mutePill.addEventListener("click", () => {
     audioMuted = !audioMuted;
     if (audioPlayer) audioPlayer.setVolume(audioMuted ? 0 : volume);
     updateHudLabels();
   });
-
   fullPill.addEventListener("click", () => {
     if (document.fullscreenElement === shell || document.fullscreenElement === container) {
       document.exitFullscreen?.();
@@ -1934,7 +1943,6 @@ export async function createPlayer(target, options = {}) {
     fileInput.value = "";
     if (files.length > 0) loadGame(files);
   });
-
   discInput.addEventListener("change", async () => {
     const files = Array.from(discInput.files || []);
     discInput.value = "";
@@ -1943,26 +1951,12 @@ export async function createPlayer(target, options = {}) {
     worker.postMessage({ type: "insert_disc", source });
     setMenuOpen(false);
   });
-
   saveImportInput.addEventListener("change", async () => {
     const file = saveImportInput.files?.[0];
     saveImportInput.value = "";
     if (!file || !worker) return;
     const bytes = new Uint8Array(await file.arrayBuffer());
     worker.postMessage({ type: "import_save", bytes: bytes.buffer }, [bytes.buffer]);
-  });
-
-  stateImportInput.addEventListener("change", async () => {
-    const file = stateImportInput.files?.[0];
-    stateImportInput.value = "";
-    if (!file || !worker) return;
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    await storage.saveState(currentGameKey, pendingStateImportSlot, bytes);
-    const copy = bytes.slice();
-    worker.postMessage(
-      { type: "load_state", slot: pendingStateImportSlot, bytes: copy.buffer },
-      [copy.buffer],
-    );
   });
 
   function on(eventName, fn) {
@@ -1982,7 +1976,7 @@ export async function createPlayer(target, options = {}) {
     if (toastTimer) clearTimeout(toastTimer);
     if (hudIdleTimer) clearTimeout(hudIdleTimer);
     resizeObserver?.disconnect();
-    touchOverlay.destroy();
+    wasmUi?.closeGame();
     try {
       worker?.postMessage({ type: "stop" });
       worker?.terminate();
@@ -1996,7 +1990,6 @@ export async function createPlayer(target, options = {}) {
     shadow.replaceChildren();
   }
 
-  // Initial cover state
   updateHudLabels();
   updateCoverIdle();
 
@@ -2015,6 +2008,7 @@ export async function createPlayer(target, options = {}) {
       return menuOpen;
     },
     getHello: () => coreHello,
+    getController: () => currentControllerHint,
     getSettings: () => ({ ...coreSettings }),
     resetSettings: () => {
       coreSettings = {};
@@ -2056,16 +2050,41 @@ export async function createPlayer(target, options = {}) {
       updateHudLabels();
       persistCorePrefs();
     },
-    getTouch: () => ({ mode: touchOverlay.getMode() }),
+    getTouch: () => ({
+      mode: useWasmTouch ? touchMode : "off",
+      opacity: touchOpacity,
+      scale: touchScale,
+    }),
     setTouch: (next = {}) => {
-      if (next.mode !== undefined) touchOverlay.setMode(next.mode);
-      if (next.opacity !== undefined) touchOverlay.setOpacity(next.opacity);
-      if (next.scale !== undefined) touchOverlay.setScale(next.scale);
+      if (next.mode !== undefined) touchMode = next.mode === "none" ? "off" : next.mode;
+      if (next.opacity !== undefined) touchOpacity = Math.max(0.2, Math.min(1, Number(next.opacity)));
+      if (next.scale !== undefined) touchScale = Math.max(0.6, Math.min(1.4, Number(next.scale)));
+      if (wasmUi && useWasmTouch) {
+        wasmUi.setTouchPrefs({ mode: touchMode, opacity: touchOpacity, scale: touchScale });
+        layoutCanvases();
+        refreshTouchOverlay(true);
+      }
       persistCorePrefs();
+    },
+    setExternalInput: (next = {}) => {
+      externalInput = {
+        buttons: (next.buttons >>> 0) || 0,
+        axes: Array.isArray(next.axes) ? next.axes.slice(0, 4) : [0, 0, 0, 0],
+        triggers: Array.isArray(next.triggers) ? next.triggers.slice(0, 2) : [0, 0],
+      };
+    },
+    setPointer: (dot, buttons = [false, false]) => {
+      if (!worker || !running) return;
+      worker.postMessage({
+        type: "pointer",
+        dot: Array.isArray(dot) ? dot : [0, 0],
+        buttons: [Boolean(buttons?.[0]), Boolean(buttons?.[1])],
+      });
     },
     getKeyMap: () => ({ ...keyMap }),
     setKeyMap: (nextMap) => {
       keyMap = { ...nextMap };
+      syncControlsViewToUi();
       persistCorePrefs();
     },
     setFullscreen: (on) => {
@@ -2075,7 +2094,7 @@ export async function createPlayer(target, options = {}) {
       }
       return undefined;
     },
-    screenshot: () => captureThumbnailDataUrl(),
+    screenshot: () => captureThumbnailDataUrl("image/png"),
     swapDisc: async (files) => {
       if (!worker) return;
       const source = await prepareFilesFromHostSpec(null, Array.isArray(files) ? files : [files]);
@@ -2114,8 +2133,9 @@ export async function createPlayer(target, options = {}) {
     },
     setLanguage: async (code) => {
       await i18n.setLocale(code);
+      wasmUi?.setLocale(i18n.locale);
       updateHudLabels();
-      if (menuOpen && menuMode !== "none") renderMenu();
+      if (menuOpen && useWasmMenu) renderWasmMenu(true);
       else if (!running) updateCoverIdle();
     },
     saveState: (slot = 0) => {
@@ -2141,7 +2161,7 @@ export async function createPlayer(target, options = {}) {
  */
 export class EmuforgePlayerElement extends (typeof HTMLElement !== "undefined" ? HTMLElement : class {}) {
   static get observedAttributes() {
-    return ["core", "src", "data", "channel", "language", "touch", "aspect", "autostart"];
+    return ["core", "src", "data", "channel", "language", "overlay", "touch", "aspect", "autostart"];
   }
 
   connectedCallback() {
@@ -2198,13 +2218,15 @@ export class EmuforgePlayerElement extends (typeof HTMLElement !== "undefined" ?
       wasmUrl: this.getAttribute("wasm") || undefined,
       gpuUrl: this.getAttribute("gpu") || undefined,
       metaUrl: this.getAttribute("meta") || undefined,
+      uiWasmUrl: this.getAttribute("ui-wasm") || undefined,
       channel: this.getAttribute("channel") || "stable",
       language: this.getAttribute("language") || "auto",
-      touch: this.getAttribute("touch") || "auto",
+      overlay: this.hasAttribute("no-overlay") ? "none" : (this.getAttribute("overlay") || "wasm"),
+      touch: this.hasAttribute("no-touch") ? "none" : (this.getAttribute("touch") || "auto"),
       touchOpacity: numAttr("touch-opacity"),
       touchScale: numAttr("touch-scale"),
-      hud: this.hasAttribute("no-hud") ? "hidden" : (this.getAttribute("hud") || "auto"),
-      menu: this.hasAttribute("no-menu") ? "none" : (this.getAttribute("menu") || "default"),
+      hud: this.hasAttribute("no-hud") ? "hidden" : (this.getAttribute("hud") || undefined),
+      menu: this.hasAttribute("no-menu") ? "none" : (this.getAttribute("menu") || "wasm"),
       aspect: this.getAttribute("aspect") || "console",
       integerScale: this.hasAttribute("integer-scale") ? true : undefined,
       smoothScaling: this.hasAttribute("smooth-scaling") ? true : undefined,
@@ -2259,7 +2281,6 @@ if (typeof customElements !== "undefined" && !customElements.get("emuforge-playe
   customElements.define("emuforge-player", EmuforgePlayerElement);
 }
 
-// Optional declarative auto-mount for static HTML pages defining `window.EMUFORGE_PLAYER`.
 if (typeof window !== "undefined" && window.EMUFORGE_PLAYER && typeof document !== "undefined") {
   const boot = () => {
     const cfg = window.EMUFORGE_PLAYER;

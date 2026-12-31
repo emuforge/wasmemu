@@ -29,15 +29,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - name: Sync canonical runtime from forge and 16-locale i18n from frontend
+      - name: Install Rust wasm32 target for wasmemu-ui.wasm
+        run: rustup target add wasm32-unknown-unknown
+      - name: Sync canonical runtime, wasmemu-ui.wasm from forge, and 16-locale i18n from frontend
         run: |
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
-          git clone -q --depth 1 --filter=blob:none --no-checkout -c core.symlinks=false \
+          git clone -q --depth 1 -c core.symlinks=false \
             "https://github.com/$GITHUB_REPOSITORY_OWNER/forge" "$work/forge"
-          git -C "$work/forge" sparse-checkout set --no-cone '/crates/forge-wasm/js/'
-          git -C "$work/forge" checkout -q
-          bash tools/sync-runtime.sh "$work/forge"
+          bash tools/sync-runtime.sh "$work/forge" --build-ui
 
           git clone -q --depth 1 --filter=blob:none --no-checkout -c core.symlinks=false \
             "https://github.com/$GITHUB_REPOSITORY_OWNER/frontend" "$work/frontend"

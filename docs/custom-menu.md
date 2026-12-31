@@ -1,127 +1,82 @@
-# Replacing or customizing the in-game menu
+# Replacing or customizing the in-game menu and touch controls
 
-`wasmemu` ships with a built-in Shadow DOM pause and settings menu that adapts from compact sidebar
-embeds up to fullscreen displays. If your web application has its own design system or pause
-drawer, you can either **theme** the built-in menu or **replace it completely** while keeping the
-worker, 3D WebGPU/WebGL2 presenter, audio, save persistence, and input handling intact.
+By default (`overlay: "wasm"`), `wasmemu` renders its in-game pause menu and per-system touch
+controls through the shared `runtime/wasmemu-ui.wasm` module (`forge-wasm-ui`):
 
-## Option 1: Theme or resize the built-in menu
+- **Mini-frontend pause menu**: a stripped-down version of the emuforge frontend (categorized
+  Video/Audio/System/Enhancements/Input settings, 16 languages, visual savestate thumbnail grid,
+  game saves export/import, disc swap, key/gamepad remapping, and live touch settings), matching
+  the standalone cores.
+- **Per-system WASM touch controls**: powered directly by `forge_app::touch_controls`, including
+  Overlay and Bezel modes, console-themed bezels, dirty-rect canvas blitting, and dynamic mid-game
+  controller switching (such as `cabemu`'s 12 arcade layouts, floating balltop joysticks, analog
+  pedals, PlayStation Digital/DualShock, N64 octagonal gate, and DS touchscreen taps).
 
-Override CSS custom properties directly on `<emuforge-player>` or its mount container:
+## Disabling the direct WASM overlay (power-user JS mode)
 
-```css
-emuforge-player {
-  --we-bg: #0c0e14;
-  --we-panel: rgba(16, 21, 32, 0.96);
-  --we-raised: #1c2638;
-  --we-border: rgba(140, 170, 220, 0.28);
-  --we-accent: #5cb8ff;
-  --we-text: #eef2f8;
-  --we-menu-max-width: 720px;
-  --we-menu-max-height: 520px;
-}
-```
-
-You can also control the floating top HUD independently:
-
-- `hud="auto"` (default): fades completely away during play and appears briefly on pointer movement.
-- `hud="always"`: keeps the HUD bar pinned.
-- `hud="hidden"` (or `no-hud`): hides the built-in HUD pills completely.
-
-## Option 2: Replace the built-in menu with your own UI
-
-Pass `menu: "none"` (and optionally `hud: "hidden"`) to `createPlayer()` or set `menu="none"
-hud="hidden"` on `<emuforge-player>`.
-
-When `menu: "none"` is active:
-
-- Pressing `Esc`, `F1`, the gamepad Guide button, `Start + Select`, `L3 + R3`, or tapping the
-  virtual touch Menu button still pauses/resumes the emulator cleanly and fires `onMenuToggle` (and
-  the DOM `emuforge:menuToggle` event).
-- The built-in Shadow DOM modal is never rendered, leaving your app in full control of the UI.
-- Every core setting, save state slot, battery save, display option, touch control option, and
-  keyboard binding is exposed through the `PlayerHandle` API.
-
-### Example: Custom menu in plain JavaScript or any framework
+If your web application has its own UI shell, pause menu, or custom touch controls, disable the
+built-in WASM overlay completely:
 
 ```js
 import { createPlayer } from "https://wasmemu.emuforge.org/wasmemu.mjs";
 
-const menuEl = document.querySelector("#my-custom-menu");
-const settingsEl = document.querySelector("#my-core-settings");
-
 const player = await createPlayer("#game", {
-  core: "ps1",
-  game: "/games/demo.chd",
+  core: "cabemu",
+  game: "/games/arcade.zip",
   dataUrl: "https://wasmemu.emuforge.org/",
-  menu: "none",
+  overlay: "none",
   hud: "hidden",
-  onMenuToggle({ open, hello, settings }) {
-    menuEl.hidden = !open;
-    if (!open || !hello) return;
-
-    // Dynamically render every core-owned setting from core.hello.settings
-    settingsEl.replaceChildren();
-    for (const item of hello.settings) {
-      if (item.owner === "app") continue;
-      const row = document.createElement("label");
-      row.textContent = item.name;
-
-      const current = settings[item.id] ?? item.default;
-      if (item.kind === "toggle") {
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.checked = Boolean(current);
-        input.addEventListener("change", () => player.setSetting(item.id, input.checked));
-        row.appendChild(input);
-      } else if (item.kind === "choice") {
-        const select = document.createElement("select");
-        for (const choice of item.choices || []) {
-          const opt = document.createElement("option");
-          opt.value = String(choice);
-          opt.textContent = String(choice);
-          opt.selected = String(choice) === String(current);
-          select.appendChild(opt);
-        }
-        select.addEventListener("change", () => player.setSetting(item.id, select.value));
-        row.appendChild(select);
-      } else {
-        const range = document.createElement("input");
-        range.type = "range";
-        range.min = String(item.min ?? 0);
-        range.max = String(item.max ?? 100);
-        range.step = String(item.step ?? 1);
-        range.value = String(current ?? item.default ?? 0);
-        range.addEventListener("change", () => player.setSetting(item.id, Number(range.value)));
-        row.appendChild(range);
-      }
-      settingsEl.appendChild(row);
-    }
-  },
 });
-
-// Wire your own Resume / Save / Load / Display buttons:
-document.querySelector("#btn-resume").addEventListener("click", () => player.closeMenu());
-document.querySelector("#btn-save0").addEventListener("click", () => player.saveState(0));
-document.querySelector("#btn-load0").addEventListener("click", () => player.loadState(0));
-document.querySelector("#btn-full").addEventListener("click", () => player.setFullscreen(true));
 ```
+
+Or declaratively with `<emuforge-player>`:
+
+```html
+<emuforge-player core="ps1" src="/games/demo.chd" no-overlay no-hud></emuforge-player>
+```
+
+When `overlay: "none"` is set:
+
+- `wasmemu` never fetches or instantiates `runtime/wasmemu-ui.wasm` (zero extra download or CPU).
+- Pressing `Esc`, `F1`, the gamepad Guide button, `Start + Select`, or `L3 + R3` still pauses and
+  resumes the core cleanly and fires `onMenuToggle` (and `emuforge:menuToggle`).
+- Dynamic mid-game controller changes (for example `cabemu` switching to `"drive"`, `"gun"`, or
+  `"6"`, or `ps1emu` switching to `"dualshock"`) fire `onControllerChange` (and
+  `emuforge:controllerChange`).
+- Every core setting, save state, battery save, display option, keybinding, and external
+  controller/touch input is exposed through `PlayerHandle`.
+
+You can also disable only one layer while keeping the other:
+
+- `menu: "none"` (keeps WASM touch controls, lets your JS render the pause menu).
+- `touch: "none"` (keeps the WASM mini-frontend pause menu, disables WASM touch controls).
+
+## Reference JavaScript example
+
+The repository ships a complete, isolated reference overlay in `examples/custom-js-ui/` (not
+included in the default runtime bundle):
+
+- `examples/custom-js-ui/overlay.mjs`: full HTML/CSS pause menu (Quick actions, Save States grid,
+  Core Settings generated dynamically from `player.getHello().settings`, Display controls, and
+  Keyboard remapping) wired exclusively to `PlayerHandle`.
+- `examples/custom-js-ui/touch.mjs`: optional pure-DOM multi-touch overlay feeding
+  `player.setExternalInput({ buttons, axes, triggers })`.
+- `examples/custom-js-ui/index.html`: standalone page mounting `createPlayer(..., { overlay: "none",
+  hud: "hidden" })` with `attachCustomJsOverlay(player, stage)`.
 
 ## Full headless control surface on `PlayerHandle`
 
-When building a custom UI, these methods mirror every feature of the default overlay:
+When building a custom UI with `overlay: "none"`, these methods mirror every feature of the
+default overlay:
 
-- **Core metadata & settings**: `getHello()`, `getSettings()`, `setSetting(id, value)`,
-  `resetSettings()`.
+- **Core metadata & settings**: `getHello()`, `getController()`, `getSettings()`,
+  `setSetting(id, value)`, `resetSettings()`.
 - **Display & audio**: `getDisplay()`, `setDisplay({ aspect, integerScale, smoothScaling,
   showStats, volume, muted, fastForward })`, `setFullscreen(on)`, `screenshot()`.
 - **Save states & battery saves**: `listStates()`, `saveState(slot)`, `loadState(slot)`,
   `deleteState(slot)`, `exportSave()`, `importSave(bytes)`.
-- **Controls & discs**: `getKeyMap()`, `setKeyMap(map)`, `getTouch()`, `setTouch({ mode, opacity,
-  scale })`, `swapDisc(files)`.
+- **Controls, touch & discs**: `getKeyMap()`, `setKeyMap(map)`, `getTouch()`, `setTouch({ mode,
+  opacity, scale })`, `setExternalInput({ buttons, axes, triggers })`, `setPointer(dot, buttons)`,
+  `swapDisc(files)`.
 - **Lifecycle**: `openMenu()`, `closeMenu()`, `toggleMenu()`, `pause()`, `resume()`, `reset(hard)`,
-  `destroy()`.
-
-Because emuforge cores expose every option in `core.hello.settings` as structured data (toggles,
-choices, and numeric ranges with `at_reset` hints), a custom menu written once works automatically
-for every current and future emuforge WebAssembly core with zero per-console hardcoding.
+  `closeGame()`, `destroy()`.

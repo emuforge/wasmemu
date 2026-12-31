@@ -1,0 +1,297 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+.cjs-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  font: 14px/1.4 system-ui, -apple-system, sans-serif;
+  color: #eef2f8;
+}
+
+.cjs-hud-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  pointer-events: auto;
+  border: 1px solid rgba(140, 170, 220, 0.32);
+  background: rgba(11, 16, 24, 0.84);
+  color: #eef2f8;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cjs-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(6, 10, 16, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.cjs-backdrop[hidden] {
+  display: none;
+}
+
+.cjs-dialog {
+  width: min(720px, 100%);
+  max-height: min(540px, 100%);
+  background: #101723;
+  border: 1px solid rgba(132, 160, 210, 0.28);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cjs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(132, 160, 210, 0.22);
+}
+
+.cjs-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.cjs-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px;
+  background: #0c121c;
+  border-bottom: 1px solid rgba(132, 160, 210, 0.22);
+}
+
+.cjs-tab {
+  border: 1px solid rgba(132, 160, 210, 0.24);
+  background: #182233;
+  color: #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cjs-tab.is-active {
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #07131d;
+}
+
+.cjs-body {
+  padding: 14px 16px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cjs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #162030;
+  border: 1px solid rgba(132, 160, 210, 0.18);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.cjs-row-label {
+  display: flex;
+  flex-direction: column;
+}
+
+.cjs-hint {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.cjs-btn,
+.cjs-select {
+  border: 1px solid rgba(132, 160, 210, 0.28);
+  background: #1e2a3d;
+  color: #eef2f8;
+  border-radius: 7px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cjs-primary {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #fff;
+}
+
+.cjs-danger {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+.cjs-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.cjs-slot {
+  background: #162030;
+  border: 1px solid rgba(132, 160, 210, 0.22);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cjs-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #000;
+}
+
+.cjs-empty {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background: #090e16;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.cjs-slot-btns {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+/* Optional JS touch controls example styles */
+.we-touch-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px;
+  opacity: var(--we-touch-opacity, 0.72);
+}
+
+.we-touch-layer[hidden] {
+  display: none;
+}
+
+.we-touch-shoulders,
+.we-touch-main,
+.we-touch-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.we-touch-meta {
+  justify-content: center;
+  gap: 12px;
+}
+
+.we-touch-group {
+  display: flex;
+  gap: 8px;
+}
+
+.we-tbtn {
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-weight: 700;
+  touch-action: none;
+}
+
+.we-tbtn.is-down {
+  background: rgba(56, 189, 248, 0.7);
+}
+
+.we-tdpad {
+  pointer-events: auto;
+  position: relative;
+  width: 112px;
+  height: 112px;
+  touch-action: none;
+}
+
+.we-tdpad-v,
+.we-tdpad-h {
+  position: absolute;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+}
+
+.we-tdpad-v {
+  left: 36px;
+  top: 0;
+  width: 40px;
+  height: 112px;
+}
+
+.we-tdpad-h {
+  left: 0;
+  top: 36px;
+  width: 112px;
+  height: 40px;
+}
+
+.we-tdiamond {
+  display: grid;
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(3, 42px);
+  gap: 4px;
+}
+
+.we-slot-n { grid-column: 2; grid-row: 1; }
+.we-slot-w { grid-column: 1; grid-row: 2; }
+.we-slot-e { grid-column: 3; grid-row: 2; }
+.we-slot-s { grid-column: 2; grid-row: 3; }
+
+.we-tstick {
+  pointer-events: auto;
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(15, 23, 42, 0.6);
+  touch-action: none;
+}
+
+.we-tstick-knob {
+  position: absolute;
+  left: 28px;
+  top: 28px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.8);
+}

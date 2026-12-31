@@ -22,7 +22,7 @@ shell() {
 }
 
 syntax() {
-  for f in src/*.mjs src/runtime/*.mjs tools/*.mjs; do
+  for f in src/*.mjs src/runtime/*.mjs examples/custom-js-ui/*.mjs tools/*.mjs; do
     step node --check "$f"
   done
 }

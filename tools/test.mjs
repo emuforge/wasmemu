@@ -18,6 +18,7 @@ import { classifySetting, groupSettings } from "../src/settings.mjs";
 import { createMemoryStorage } from "../src/storage.mjs";
 import { resolveLocale, SUPPORTED_LOCALES } from "../src/i18n.mjs";
 import { buildDefaultKeyMap, buildDefaultPadMap, sampleGamepad, createNavRepeater } from "../src/input.mjs";
+import { loadWasmemuUi, MENU_BUTTON } from "../src/runtime/emuforge-ui.mjs";
 import { packWasmemu } from "./pack.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -182,9 +183,11 @@ test("packager builds stable and nightly channels, filtered bundles, and zip arc
 
     makeCore("stable", "nesemu", false);
     makeCore("stable", "ps1emu", true);
+    makeCore("stable", "cabemu", false);
     makeCore("nightly", "nesemu", false);
     makeCore("nightly", "ps1emu", true);
     makeCore("nightly", "dcemu", true);
+    makeCore("nightly", "cabemu", false);
 
     const outSite = path.join(tmp, "site");
     const outArchives = path.join(tmp, "archives");
@@ -197,20 +200,35 @@ test("packager builds stable and nightly channels, filtered bundles, and zip arc
       cname: "wasmemu.emuforge.org",
     });
 
-    assert.equal(res.channelsSummary.channels.stable.coreCount, 2);
-    assert.equal(res.channelsSummary.channels.nightly.coreCount, 3);
+    assert.equal(res.channelsSummary.channels.stable.coreCount, 3);
+    assert.equal(res.channelsSummary.channels.nightly.coreCount, 4);
     assert.equal(fs.readFileSync(path.join(outSite, "CNAME"), "utf8").trim(), "wasmemu.emuforge.org");
+    assert.ok(fs.existsSync(path.join(outSite, "runtime", "wasmemu-ui.wasm")));
+    assert.ok(fs.existsSync(path.join(outSite, "runtime", "emuforge-ui.mjs")));
 
     const nightlyManifest = JSON.parse(fs.readFileSync(path.join(outSite, "nightly", "manifest.json"), "utf8"));
     assert.equal(nightlyManifest.cores.dcemu.gpuPlugin, "cores/dcemu/dcemu-gpu.mjs");
     assert.equal(nightlyManifest.cores.dcemu.requiresGpu, true);
     assert.equal(nightlyManifest.aliases.dc, "dcemu");
     assert.equal(nightlyManifest.aliases.ps1, "ps1emu");
+    assert.equal(nightlyManifest.aliases.arcade, "cabemu");
 
     assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-player-0.1.0-test.zip")));
-    assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-bundle-stable-0.1.0-test.zip")));
+    const bundleStableZip = path.join(outArchives, "wasmemu-bundle-stable-0.1.0-test.zip");
+    assert.ok(fs.existsSync(bundleStableZip));
     assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-bundle-nightly-0.1.0-test.zip")));
     assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-core-dcemu-nightly-0.1.0-test.zip")));
+    assert.ok(fs.existsSync(path.join(outArchives, "wasmemu-core-cabemu-stable-0.1.0-test.zip")));
+
+    // Verify full bundle archive includes cabemu and shared wasmemu-ui.wasm by default.
+    const zipEntries = execFileSync(
+      "python3",
+      ["-c", "import sys, zipfile; print('\\n'.join(zipfile.ZipFile(sys.argv[1]).namelist()))", bundleStableZip],
+      { encoding: "utf8" },
+    ).split("\n");
+    assert.ok(zipEntries.includes("cores/cabemu/cabemu.wasm"), "full bundle must include cabemu");
+    assert.ok(zipEntries.includes("runtime/wasmemu-ui.wasm"), "full bundle must include wasmemu-ui.wasm");
+    assert.ok(!zipEntries.includes("touch.mjs"), "legacy DOM touch.mjs must not ship in default distro");
 
     // Filtered single-core developer bundle with flat archive names
     const filteredOut = path.join(tmp, "filtered");
@@ -381,5 +399,51 @@ test("security and style hygiene: zero innerHTML and zero em dashes in src/ and 
     }
   };
   scan(path.join(REPO_ROOT, "src"));
+  scan(path.join(REPO_ROOT, "examples"));
   scan(path.join(REPO_ROOT, "docs"));
+});
+
+test("wasmemu-ui.wasm instantiates cleanly and drives cabemu touch controls and mini-frontend menu", async () => {
+  const wasmBytes = fs.readFileSync(path.join(REPO_ROOT, "src", "runtime", "wasmemu-ui.wasm"));
+  const ui = await loadWasmemuUi(wasmBytes);
+  ui.init({ slotCount: 6, language: "en", touchMode: "on" });
+  const rc = ui.openGame(
+    {
+      interface: "0.1",
+      emulator: {
+        name: "cabemu",
+        version: "0.1.0",
+        commit: "test",
+        files: ["zip"],
+        buttons: [
+          { name: "Up", pad: "up" },
+          { name: "Down", pad: "down" },
+          { name: "Left", pad: "left" },
+          { name: "Right", pad: "right" },
+          { name: "Button 1", pad: "south" },
+          { name: "Button 2", pad: "east" },
+          { name: "Coin", pad: "select" },
+          { name: "Start", pad: "start" },
+        ],
+        settings: [
+          { id: "aspect", name: "Aspect", owner: "app", kind: "choice", choices: ["4:3", "Console", "Stretch", "16:9"], default: "4:3", value: "4:3", at_reset: false },
+          { id: "volume", name: "Volume", owner: "app", kind: "range", min: 0, max: 100, step: 5, unit: "%", default: 100, value: 100, at_reset: false },
+          { id: "free_play", name: "Free Play", owner: "core", kind: "toggle", default: false, value: false, at_reset: true },
+        ],
+      },
+    },
+    { title: "OutRun", id: "outrun", frameRate: 60 },
+    {},
+  );
+  assert.equal(rc, 0);
+  assert.equal(ui.setInfo({ controller: "drive", square: 4 / 3 }), true);
+  const placed = ui.placeGame(800, 600, 320, 224, 4 / 3, 4 / 3, false);
+  assert.equal(Array.isArray(placed), true);
+  assert.equal(placed.length, 4);
+  assert.ok(placed[2] > 0 && placed[3] > 0);
+
+  ui.setMenuOpen(true);
+  assert.equal(ui.menuChanged(), true);
+  assert.equal(ui.menuPress(MENU_BUTTON.Start), true);
+  ui.closeGame();
 });

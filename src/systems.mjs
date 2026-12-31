@@ -27,7 +27,6 @@ export const CORE_CATALOG = Object.freeze({
     requiresGpu: false,
     gpuPlugin: false,
     multiFile: true,
-    optionalInBundle: true,
     touchProfile: "arcade6",
   },
   cvemu: {

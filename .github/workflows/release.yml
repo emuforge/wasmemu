@@ -25,6 +25,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
+      - name: Sync canonical runtime and wasmemu-ui.wasm from forge
+        run: |
+          rustup target add wasm32-unknown-unknown
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          git clone -q --depth 1 -c core.symlinks=false \
+            "https://github.com/$GITHUB_REPOSITORY_OWNER/forge" "$work/forge"
+          bash tools/sync-runtime.sh "$work/forge" --build-ui
       - name: Run checks
         run: ./tools/check.sh
       - name: Fetch stable and nightly WebAssembly cores

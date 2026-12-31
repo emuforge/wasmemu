@@ -56,20 +56,24 @@ export interface PlayerOptions {
   metaUrl?: string;
   /** Optional explicit `emuforge-worker.mjs` URL (useful under strict same-origin `worker-src` CSP). */
   workerUrl?: string;
+  /** Optional explicit `wasmemu-ui.wasm` URL (defaults to `<playerUrl>/runtime/wasmemu-ui.wasm`). */
+  uiWasmUrl?: string;
   /** Optional explicit stylesheet URL. */
   cssUrl?: string;
   /** Core release channel (`"stable"` or `"nightly"`). Defaults to `"stable"`. */
   channel?: Channel;
   /** UI locale (`"auto"` or any of the 16 emuforge locale codes). */
   language?: string;
-  /** Virtual touch controls mode (`"auto"`, `"on"`, `"off"`). */
-  touch?: "auto" | "on" | "off";
+  /** Direct WASM overlay mode (`"wasm"` default mini-frontend + touch controls, or `"none"` to skip `wasmemu-ui.wasm` completely). */
+  overlay?: "wasm" | "none";
+  /** Virtual touch controls mode (`"auto"`, `"on"`, `"off"`, or `"none"`). */
+  touch?: "auto" | "on" | "off" | "none";
   touchOpacity?: number;
   touchScale?: number;
   /** Floating top HUD bar mode (`"auto"` hides when idle, `"always"`, or `"hidden"`). */
   hud?: "auto" | "always" | "hidden";
-  /** Built-in pause menu mode (`"default"` or `"none"` to render your own custom UI). */
-  menu?: "default" | "none";
+  /** Built-in pause menu mode (`"wasm"` / `"default"` or `"none"` to render your own custom UI). */
+  menu?: "wasm" | "default" | "none";
   /** Display aspect ratio mode. */
   aspect?: "console" | "4:3" | "16:9" | "stretch";
   integerScale?: boolean;
@@ -108,6 +112,7 @@ export interface PlayerOptions {
   onClose?: (detail: { coreId: string; game: string }) => void;
   onSave?: (detail: { kind: "battery" | "card" | "state"; gameKey: string; bytes: Uint8Array; slot?: number; port?: number }) => void;
   onError?: (detail: { message: string }) => void;
+  onControllerChange?: (detail: { coreId: string; controller: string | null }) => void;
   onMenuToggle?: (detail: { open: boolean; coreId: string; hello: CoreHello | null; settings: Record<string, unknown>; backend: string; stats: { fps: number; stepMs: number; memoryBytes: number } }) => void;
   onMenuOpen?: (detail: { tab: string; custom: boolean }) => void;
   onMenuClose?: (detail: { tab: string; custom: boolean }) => void;
@@ -118,6 +123,7 @@ export interface PlayerHandle {
   readonly running: boolean;
   readonly menuOpen: boolean;
   getHello(): CoreHello | null;
+  getController(): string | null;
   getSettings(): Record<string, boolean | string | number>;
   resetSettings(): void;
   getDisplay(): {
@@ -139,8 +145,12 @@ export interface PlayerHandle {
     muted?: boolean;
     fastForward?: boolean;
   }): void;
-  getTouch(): { mode: "auto" | "on" | "off" };
-  setTouch(next: { mode?: "auto" | "on" | "off"; opacity?: number; scale?: number }): void;
+  getTouch(): { mode: "auto" | "on" | "off"; opacity: number; scale: number };
+  setTouch(next: { mode?: "auto" | "on" | "off" | "none"; opacity?: number; scale?: number }): void;
+  /** Feeds custom JavaScript controller input (e.g. a custom touch overlay when `overlay: "none"`). */
+  setExternalInput(next: { buttons?: number; axes?: number[]; triggers?: number[] }): void;
+  /** Sends normalized pointer coordinates (`[0..1, 0..1]`) and `[left, right]` buttons directly to the core. */
+  setPointer(dot: [number, number] | null, buttons?: [boolean, boolean]): void;
   getKeyMap(): Record<number, string>;
   setKeyMap(next: Record<number, string>): void;
   setFullscreen(on: boolean): Promise<void> | undefined;
