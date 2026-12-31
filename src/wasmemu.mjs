@@ -441,6 +441,7 @@ export async function createPlayer(target, options = {}) {
   let menuTouchStartY = null;
   let menuTouchLastY = null;
   let menuTouchMoved = false;
+  let menuRenderPending = false;
   const listeners = new Map();
 
   function emitEvent(name, detail) {
@@ -538,7 +539,22 @@ export async function createPlayer(target, options = {}) {
 
   function stagePixels() {
     const rect = stage.getBoundingClientRect();
-    const dpr = Math.min(3, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
+    const dpr = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
+    return {
+      rect,
+      dpr,
+      w: Math.max(1, Math.round(rect.width * dpr)),
+      h: Math.max(1, Math.round(rect.height * dpr)),
+    };
+  }
+
+  function menuPixels() {
+    const rect = stage.getBoundingClientRect();
+    const rawDpr = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
+    const area = Math.max(1, rect.width * rect.height);
+    // Keep software-rasterized menu backing store <= ~950k px so mobile touch scrolling stays 60fps
+    // while passing the exact effective DPR to `MiniMenu` for crisp pixel-aware typography.
+    const dpr = Math.max(1, Math.min(rawDpr, Math.sqrt(950000 / area)));
     return {
       rect,
       dpr,
@@ -554,7 +570,7 @@ export async function createPlayer(target, options = {}) {
 
   function syncUiMetrics() {
     if (!wasmUi) return;
-    const { w, h, dpr } = stagePixels();
+    const { w, h, dpr } = menuPixels();
     const isTouch = typeof navigator !== "undefined" && (navigator.maxTouchPoints || 0) > 0;
     wasmUi.setMetrics(w, h, dpr, isTouch, true);
   }
@@ -601,12 +617,18 @@ export async function createPlayer(target, options = {}) {
   function renderWasmMenu(force = false) {
     if (!wasmUi || !useWasmMenu || !menuOpen) {
       menuCanvas.hidden = true;
+      menuRenderPending = false;
       return;
     }
-    const { w, h } = stagePixels();
+    const { w, h } = menuPixels();
     syncUiMetrics();
     menuCanvas.hidden = false;
+    menuRenderPending = false;
     wasmUi.renderMenu(menuCanvas, w, h, force);
+  }
+
+  function scheduleMenuRender() {
+    menuRenderPending = true;
   }
 
   function updateHudLabels() {
@@ -719,7 +741,9 @@ export async function createPlayer(target, options = {}) {
       h = ph * factor;
     }
     const lx = (sw - w) * 0.5;
-    const ty = (sh - h) * 0.5;
+    // In portrait mode, bump the screen up toward the top (matching the native mobile frontend)
+    // to leave comfortable space below for touch controls.
+    const ty = sh > sw ? Math.min(8, Math.max(0, (sh - h) * 0.5)) : (sh - h) * 0.5;
     for (const c of [canvas2d, canvasGpu]) {
       c.style.position = "absolute";
       c.style.left = `${Math.round(lx)}px`;
@@ -1045,6 +1069,7 @@ export async function createPlayer(target, options = {}) {
           const ui = await ensureWasmUi();
           if (ui && coreHello) {
             ui.setLocale(i18n.locale);
+            syncUiMetrics();
             ui.openGame(
               coreHello,
               {
@@ -1556,7 +1581,8 @@ export async function createPlayer(target, options = {}) {
 
       if (menuOpen) {
         if (useWasmMenu && wasmUi) {
-          if (wasmUi.menuTick(now)) {
+          const ticked = wasmUi.menuTick(now);
+          if (ticked || menuRenderPending) {
             renderWasmMenu(false);
           }
           if (activePads.length > 0) {
@@ -1714,7 +1740,7 @@ export async function createPlayer(target, options = {}) {
   // ---- WASM Mini-Frontend Menu Canvas Events ----
 
   function menuCoords(ev) {
-    const { rect, dpr } = stagePixels();
+    const { rect, dpr } = menuPixels();
     return {
       x: (ev.clientX - rect.left) * dpr,
       y: (ev.clientY - rect.top) * dpr,
@@ -1728,7 +1754,7 @@ export async function createPlayer(target, options = {}) {
     if (menuDragging) {
       wasmUi.menuDrag(1, x, y);
       applyWasmUiActions();
-      renderWasmMenu(false);
+      scheduleMenuRender();
       return;
     }
     if (ev.pointerType === "touch" && menuTouchStartY !== null) {
@@ -1737,13 +1763,13 @@ export async function createPlayer(target, options = {}) {
       if (Math.abs(y - menuTouchStartY) > 10 * dpr) menuTouchMoved = true;
       if (menuTouchMoved) {
         wasmUi.menuScroll(dy);
-        renderWasmMenu(false);
+        scheduleMenuRender();
       }
       return;
     }
     const over = wasmUi.menuHover(true, x, y);
     menuCanvas.style.cursor = over ? "pointer" : "default";
-    renderWasmMenu(false);
+    scheduleMenuRender();
   });
 
   menuCanvas.addEventListener("pointerleave", () => {
@@ -1825,10 +1851,10 @@ export async function createPlayer(target, options = {}) {
   menuCanvas.addEventListener("wheel", (ev) => {
     if (!wasmUi || !menuOpen) return;
     ev.preventDefault();
-    const { dpr } = stagePixels();
+    const { dpr } = menuPixels();
     wasmUi.menuScroll(ev.deltaY * dpr);
     wasmUi.menuScrollEnd();
-    renderWasmMenu(false);
+    scheduleMenuRender();
   }, { passive: false });
 
   menuCanvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
