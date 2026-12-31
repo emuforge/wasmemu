@@ -1,8 +1,8 @@
 # Releases
 
-## Unreleased (0.1.0)
+## v0.1.0
 
-Initial release of `wasmemu`, emuforge's embeddable WebAssembly player and static packaging system:
+Initial stable alpha release of `wasmemu`, emuforge's embeddable WebAssembly player and static packaging system:
 
 - Drop-in `<emuforge-player>` Web Component and programmatic `createPlayer()` ESM API with full
   TypeScript definitions.
