@@ -1076,7 +1076,7 @@ export async function createPlayer(target, options = {}) {
                 title: currentGameName || coreId,
                 id: currentGameKey || coreId,
                 frameRate: msg.fps || 60,
-                changesDiscs: Boolean(coreMeta(coreId).multiFile || coreReadsFiles),
+                changesDiscs: Boolean(msg.info?.changes_discs || coreMeta(coreId).multiFile),
               },
               {
                 ...coreSettings,
@@ -1092,9 +1092,11 @@ export async function createPlayer(target, options = {}) {
               scale: touchScale,
               layoutText: savedTouchLayoutText,
             });
-            if (currentControllerHint) {
-              ui.setInfo({ controller: currentControllerHint, square: squareAspect() });
-            }
+            ui.setInfo({
+              controller: currentControllerHint,
+              square: squareAspect(),
+              saveBytes: Number(msg.saveBytes) || 0,
+            });
             syncControlsViewToUi();
             await syncSlotsToUi();
           }
