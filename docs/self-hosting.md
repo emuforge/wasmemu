@@ -5,9 +5,10 @@ You can consume `wasmemu` in four ways depending on your infrastructure and band
 1. **Hosted distribution**: point `data` / `dataUrl` at `https://wasmemu.emuforge.org/`.
 2. **Pre-built release archives**: download a versioned `.zip` from the
    [wasmemu GitHub Releases](https://github.com/emuforge/wasmemu/releases):
-   - `wasmemu-player-<version>.zip`: player shell only (~60 KiB gzipped), pair with individual cores.
-   - `wasmemu-bundle-stable-<version>.zip` / `wasmemu-bundle-nightly-<version>.zip`: player shell
-     plus all standard console and handheld WebAssembly cores.
+   - `wasmemu-player-<version>.zip`: player shell plus the shared `wasmemu-ui.wasm` mini-frontend
+     and touch controls (~2.0 MiB gzipped), pair with individual cores.
+   - `wasmemu-bundle-stable-<version>.zip` / `wasmemu-bundle-nightly-<version>.zip`: player shell,
+     `wasmemu-ui.wasm`, and all WebAssembly cores (including `cabemu`).
    - `wasmemu-core-<id>-<channel>-<version>.zip`: individual core pack containing `<id>.wasm`,
      `<id>.json`, optional `<id>-gpu.mjs`, `COPYING`, `ATTRIBUTION.md`, and a standalone
      `manifest.json`.

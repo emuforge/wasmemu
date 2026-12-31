@@ -415,28 +415,28 @@ test("wasmemu-ui.wasm instantiates cleanly and drives cabemu touch controls and 
         version: "0.1.0",
         commit: "test",
         files: ["zip"],
-        buttons: [
-          { name: "Up", pad: "up" },
-          { name: "Down", pad: "down" },
-          { name: "Left", pad: "left" },
-          { name: "Right", pad: "right" },
-          { name: "Button 1", pad: "south" },
-          { name: "Button 2", pad: "east" },
-          { name: "Coin", pad: "select" },
-          { name: "Start", pad: "start" },
-        ],
-        settings: [
-          { id: "aspect", name: "Aspect", owner: "app", kind: "choice", choices: ["4:3", "Console", "Stretch", "16:9"], default: "4:3", value: "4:3", at_reset: false },
-          { id: "volume", name: "Volume", owner: "app", kind: "range", min: 0, max: 100, step: 5, unit: "%", default: 100, value: 100, at_reset: false },
-          { id: "free_play", name: "Free Play", owner: "core", kind: "toggle", default: false, value: false, at_reset: true },
-        ],
       },
+      buttons: [
+        { name: "Up", pad: "up" },
+        { name: "Down", pad: "down" },
+        { name: "Left", pad: "left" },
+        { name: "Right", pad: "right" },
+        { name: "Button 1", pad: "south" },
+        { name: "Button 2", pad: "east" },
+        { name: "Coin", pad: "select" },
+        { name: "Start", pad: "start" },
+      ],
+      settings: [
+        { id: "aspect", name: "Aspect", owner: "app", kind: "choice", choices: ["4:3", "Console", "Stretch", "16:9"], default: "4:3", value: "4:3", at_reset: false },
+        { id: "volume", name: "Volume", owner: "app", kind: "range", min: 0, max: 100, step: 5, unit: "%", default: 100, value: 100, at_reset: false },
+        { id: "free_play", name: "Free Play", owner: "core", kind: "toggle", default: false, value: false, at_reset: true },
+      ],
     },
     { title: "OutRun", id: "outrun", frameRate: 60 },
     {},
   );
   assert.equal(rc, 0);
-  assert.equal(ui.setInfo({ controller: "drive", square: 4 / 3 }), true);
+  assert.equal(ui.setInfo({ controller: "drive", square: 4 / 3, saveBytes: 0 }), true);
   const placed = ui.placeGame(800, 600, 320, 224, 4 / 3, 4 / 3, false);
   assert.equal(Array.isArray(placed), true);
   assert.equal(placed.length, 4);
@@ -449,6 +449,7 @@ test("wasmemu-ui.wasm instantiates cleanly and drives cabemu touch controls and 
   ui.setSlotThumb(0, pngThumb);
   ui.setMenuOpen(true);
   assert.equal(ui.menuChanged(), true);
+  ui.menuWheel(48);
   // Navigate to SaveStates (R1) and render full RGBA frame (verifies no SystemTime::now trap on wasm32)
   assert.equal(ui.menuPress(MENU_BUTTON.R1), false);
   const prevImageData = globalThis.ImageData;

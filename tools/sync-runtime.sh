@@ -33,7 +33,20 @@ fi
 
 ui_wasm="$forge/target/wasm32-unknown-unknown/release/wasmemu_ui.wasm"
 if ((build_ui == 1)) || [[ ! -f "$ui_wasm" && -d "$forge/crates/forge-wasm-ui" ]]; then
-  if command -v cargo >/dev/null 2>&1; then
+  if ! command -v cargo >/dev/null 2>&1; then
+    if ((build_ui == 1)); then
+      echo "sync-runtime: cargo is required for --build-ui" >&2
+      exit 1
+    fi
+  else
+    if command -v rustup >/dev/null 2>&1; then
+      (
+        cd "$forge"
+        if ! rustup target list --installed | grep -qx wasm32-unknown-unknown; then
+          rustup target add wasm32-unknown-unknown
+        fi
+      )
+    fi
     (cd "$forge" && cargo build -p forge-wasm-ui --target wasm32-unknown-unknown --release)
   fi
 fi

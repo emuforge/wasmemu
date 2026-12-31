@@ -302,6 +302,10 @@ export async function createPlayer(target, options = {}) {
   menuCanvas.hidden = true;
   stage.appendChild(menuCanvas);
 
+  // Project host-provided light-DOM overlays (e.g. `overlay: "none"` custom JS UIs) inside the stage.
+  const hostSlot = document.createElement("slot");
+  stage.appendChild(hostSlot);
+
   // Top auto-hiding HUD bar
   const allow = {
     closeGame: options.allowCloseGame !== false,
@@ -437,7 +441,17 @@ export async function createPlayer(target, options = {}) {
   let menuTouchLastY = null;
   let menuTouchMoved = false;
   let menuRenderPending = false;
+  let prevCaptureButtons = 0;
   const listeners = new Map();
+
+  function resetMenuInteraction() {
+    menuDragging = false;
+    menuTouchStartY = null;
+    menuTouchLastY = null;
+    menuTouchMoved = false;
+    menuRenderPending = false;
+    prevCaptureButtons = 0;
+  }
 
   function emitEvent(name, detail) {
     const cbName = `on${name[0].toUpperCase()}${name.slice(1)}`;
@@ -575,7 +589,7 @@ export async function createPlayer(target, options = {}) {
     const defs = coreHello.buttons || [];
     const rows = defs.slice(0, 32).map((b, i) => ({
       name: b.name || `Button ${i + 1}`,
-      pad: b.pad || "",
+      pad: padMap[i] || b.pad || "",
       key: formatKeyCode(keyMap[i]),
     }));
     wasmUi.setControlsView(rows);
@@ -1058,6 +1072,7 @@ export async function createPlayer(target, options = {}) {
         }
         if (needsWasmUi) {
           const ui = await ensureWasmUi();
+          if (destroyed || !running) return;
           if (ui && coreHello) {
             ui.setLocale(i18n.locale);
             syncUiMetrics();
@@ -1090,6 +1105,7 @@ export async function createPlayer(target, options = {}) {
             });
             syncControlsViewToUi();
             await syncSlotsToUi();
+            if (destroyed || !running) return;
           }
         }
         layoutCanvases();
@@ -1100,6 +1116,7 @@ export async function createPlayer(target, options = {}) {
         else pingHud(2200);
         shell.focus({ preventScroll: true });
         await ensureAudio(activeSoundRate);
+        if (destroyed || !running) return;
         startInputLoop();
         emitEvent("ready", {
           coreId,
@@ -1447,6 +1464,7 @@ export async function createPlayer(target, options = {}) {
     paused = false;
     fastForward = false;
     menuOpen = false;
+    resetMenuInteraction();
     currentControllerHint = null;
     heldKeys.clear();
     externalInput = { buttons: 0, axes: [0, 0, 0, 0], triggers: [0, 0] };
@@ -1484,6 +1502,8 @@ export async function createPlayer(target, options = {}) {
       heldKeys.clear();
       navRepeater.reset();
       wasmUi?.touchClear();
+    } else {
+      resetMenuInteraction();
     }
 
     if (!useWasmMenu) {
@@ -1579,6 +1599,35 @@ export async function createPlayer(target, options = {}) {
             renderWasmMenu(false);
           }
           if (activePads.length > 0) {
+            if (wasmUi.isCapturingInput()) {
+              const stdNames = [
+                "south", "east", "west", "north", "l1", "r1", "l2", "r2",
+                "select", "start", "l3", "r3", "up", "down", "left", "right", "guide",
+              ];
+              let heldMask = 0;
+              for (let i = 0; i < (rawPads?.length || 0); i++) {
+                const gp = rawPads[i];
+                if (!gp || gp.connected === false || !gp.buttons) continue;
+                for (let b = 0; b < Math.min(stdNames.length, gp.buttons.length); b++) {
+                  if (gp.buttons[b]?.pressed) heldMask |= 1 << b;
+                }
+              }
+              const newlyPressed = heldMask & ~prevCaptureButtons;
+              prevCaptureButtons = heldMask;
+              if (newlyPressed !== 0) {
+                for (let b = 0; b < stdNames.length; b++) {
+                  if (newlyPressed & (1 << b)) {
+                    wasmUi.menuInputSource(true);
+                    wasmUi.menuPadCapture(stdNames[b]);
+                    applyWasmUiActions();
+                    renderWasmMenu(true);
+                    break;
+                  }
+                }
+              }
+              return;
+            }
+            prevCaptureButtons = 0;
             const mergedNav = {
               up: activePads.some((p) => p.nav.up),
               down: activePads.some((p) => p.nav.down),
@@ -1845,8 +1894,7 @@ export async function createPlayer(target, options = {}) {
     if (!wasmUi || !menuOpen) return;
     ev.preventDefault();
     const { dpr } = menuPixels();
-    wasmUi.menuScroll(ev.deltaY * dpr);
-    wasmUi.menuScrollEnd();
+    wasmUi.menuWheel(ev.deltaY * dpr);
     scheduleMenuRender();
   }, { passive: false });
 
@@ -1895,9 +1943,23 @@ export async function createPlayer(target, options = {}) {
       return;
     }
 
-    if ((ev.code === "Escape" || ev.code === "F1") && running) {
+    if (ev.code === "F1" && running) {
       ev.preventDefault();
       setMenuOpen(!menuOpen);
+      return;
+    }
+
+    if (ev.code === "Escape" && running) {
+      ev.preventDefault();
+      if (menuOpen && useWasmMenu && wasmUi) {
+        wasmUi.menuInputSource(false);
+        const resume = wasmUi.menuPress(MENU_BUTTON.East);
+        applyWasmUiActions();
+        if (resume) setMenuOpen(false);
+        else renderWasmMenu(false);
+      } else {
+        setMenuOpen(!menuOpen);
+      }
       return;
     }
 
@@ -1981,10 +2043,12 @@ export async function createPlayer(target, options = {}) {
       shell.requestFullscreen?.();
     }
   });
-  document.addEventListener("fullscreenchange", () => {
+  const onFullscreenChange = () => {
+    if (destroyed) return;
     layoutCanvases();
     updateHudLabels();
-  });
+  };
+  document.addEventListener("fullscreenchange", onFullscreenChange);
 
   fileInput.addEventListener("change", () => {
     const files = Array.from(fileInput.files || []);
@@ -2020,6 +2084,8 @@ export async function createPlayer(target, options = {}) {
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    resetMenuInteraction();
+    document.removeEventListener("fullscreenchange", onFullscreenChange);
     if (rafId !== null) cancelAnimationFrame(rafId);
     if (toastTimer) clearTimeout(toastTimer);
     if (hudIdleTimer) clearTimeout(hudIdleTimer);

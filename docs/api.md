@@ -12,11 +12,12 @@
 | `wasm` | string | none | Explicit `.wasm` URL (bypasses manifest lookup) |
 | `gpu` | string | none | Explicit `<id>-gpu.mjs` plugin URL when using `wasm` |
 | `language` | string | `"auto"` | UI locale code (`en`, `es`, `pt`, `fr`, `de`, `it`, `nl`, `pl`, `ru`, `tr`, `vi`, `da`, `ja`, `zh-CN`, `zh-TW`, `ko`, or `auto`) |
-| `touch` | `"auto" \| "on" \| "off"` | `"auto"` | On-screen virtual touch controller mode |
-| `touch-opacity` | number (`0.2..1`) | `0.72` | Initial opacity of on-screen touch controls |
-| `touch-scale` | number (`0.7..1.4`) | `1.0` | Initial scale of on-screen touch controls |
-| `hud` | `"auto" \| "always" \| "hidden"` | `"auto"` | Top floating HUD visibility (`"auto"` hides completely when idle; `no-hud` sets `"hidden"`) |
-| `menu` | `"default" \| "none"` | `"default"` | Built-in pause/settings menu (`"none"` or `no-menu` disables it and fires `emuforge:menuToggle` for a custom UI) |
+| `overlay` | `"wasm" \| "none"` | `"wasm"` | Direct WebAssembly overlay (`wasmemu-ui.wasm` mini-frontend menu and per-system touch controls); `"none"` or `no-overlay` disables both without fetching `wasmemu-ui.wasm` |
+| `touch` | `"auto" \| "on" \| "off" \| "none"` | `"auto"` | On-screen virtual touch controller mode (`"none"` disables built-in WASM touch controls for a custom overlay) |
+| `touch-opacity` | number (`0.2..1`) | `0.78` | Initial opacity of on-screen touch controls |
+| `touch-scale` | number (`0.6..1.4`) | `1.0` | Initial scale of on-screen touch controls |
+| `hud` | `"auto" \| "always" \| "hidden"` | `"auto"` | Top floating Menu / Fullscreen HUD bar visibility (`"auto"` reveals on top-edge hover and stays hidden during touch play; `no-hud` sets `"hidden"`) |
+| `menu` | `"wasm" \| "default" \| "none"` | `"wasm"` | Built-in pause/settings menu (`"none"` or `no-menu` disables it and fires `emuforge:menuToggle` for a custom UI) |
 | `aspect` | `"console" \| "4:3" \| "16:9" \| "stretch"` | `"console"` | Display aspect ratio |
 | `integer-scale` | boolean attr | off | Enable integer pixel scaling by default |
 | `smooth-scaling` | boolean attr | off | Enable smooth linear canvas scaling by default |

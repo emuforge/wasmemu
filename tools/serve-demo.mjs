@@ -104,18 +104,32 @@ function sendFile(res, filePath) {
     "Content-Type": MIME[ext] || "application/octet-stream",
     "Cache-Control": "no-store",
   });
-  fs.createReadStream(filePath).pipe(res);
+  const stream = fs.createReadStream(filePath);
+  stream.on("error", () => {
+    if (!res.headersSent) res.writeHead(500);
+    res.end();
+  });
+  stream.pipe(res);
 }
 
 function safeJoin(base, rel) {
+  const parts = rel.split(/[\\/]+/).filter(Boolean);
+  if (parts.some((p) => p.startsWith("."))) return null;
   const resolved = path.resolve(base, rel);
   if (!resolved.startsWith(base + path.sep) && resolved !== base) return null;
   return resolved;
 }
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  const pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try {
+    const url = new URL(req.url || "/", "http://localhost");
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Bad request");
+    return;
+  }
 
   if (pathname === "/" || pathname === "/index.html") {
     return sendFile(res, path.join(WASMEMU_ROOT, "examples", "local-demo", "index.html"));

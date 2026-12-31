@@ -16,7 +16,8 @@
     "./i18n": "./src/i18n.mjs",
     "./runtime/wasm": "./src/runtime/emuforge-wasm.mjs",
     "./runtime/gpu": "./src/runtime/emuforge-gpu.mjs",
-    "./runtime/worker": "./src/runtime/emuforge-worker.mjs"
+    "./runtime/worker": "./src/runtime/emuforge-worker.mjs",
+    "./runtime/ui": "./src/runtime/emuforge-ui.mjs"
   },
   "bin": {
     "wasmemu-pack": "./tools/pack.mjs"

@@ -27,11 +27,11 @@ jobs:
           node-version: "22"
       - name: Sync canonical runtime, 16-locale i18n from frontend, and wasmemu-ui.wasm from forge
         run: |
-          rustup target add wasm32-unknown-unknown
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           git clone -q --depth 1 -c core.symlinks=false \
             "https://github.com/$GITHUB_REPOSITORY_OWNER/forge" "$work/forge"
+          (cd "$work/forge" && rustup target add wasm32-unknown-unknown)
           git clone -q --depth 1 --filter=blob:none --no-checkout -c core.symlinks=false \
             "https://github.com/$GITHUB_REPOSITORY_OWNER/frontend" "$work/frontend"
           git -C "$work/frontend" sparse-checkout set --no-cone '/assets/i18n/'
