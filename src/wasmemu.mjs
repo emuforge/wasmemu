@@ -486,15 +486,21 @@ export async function createPlayer(target, options = {}) {
     }
   }
 
-  function pingHud() {
+  function pingHud(duration = 1600) {
     if (hudMode === "hidden" || !running) return;
+    if (menuOpen && useWasmMenu) return;
     hud.classList.remove("is-idle");
     if (hudIdleTimer) clearTimeout(hudIdleTimer);
     if (hudMode === "auto") {
       hudIdleTimer = setTimeout(() => {
         if (!menuOpen) hud.classList.add("is-idle");
-      }, 1800);
+      }, duration);
     }
+  }
+
+  function isInTopHudZone(ev) {
+    const rect = stage.getBoundingClientRect();
+    return rect.height > 0 && ev.clientY - rect.top <= 56;
   }
 
   async function ensureWasmUi() {
@@ -532,7 +538,7 @@ export async function createPlayer(target, options = {}) {
 
   function stagePixels() {
     const rect = stage.getBoundingClientRect();
-    const dpr = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
+    const dpr = Math.min(3, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
     return {
       rect,
       dpr,
@@ -584,10 +590,12 @@ export async function createPlayer(target, options = {}) {
   function refreshTouchOverlay(force = false) {
     if (!wasmUi || !useWasmTouch || !running) {
       touchCanvas.hidden = true;
+      statsBadge.classList.remove("is-touch-active");
       return;
     }
     const { w, h } = stagePixels();
     wasmUi.updateTouchOverlay(touchCanvas, w, h, lastAspect, squareAspect(), menuOpen, force);
+    statsBadge.classList.toggle("is-touch-active", !touchCanvas.hidden);
   }
 
   function renderWasmMenu(force = false) {
@@ -602,8 +610,9 @@ export async function createPlayer(target, options = {}) {
   }
 
   function updateHudLabels() {
-    hud.hidden = !running || hudMode === "hidden";
-    hud.classList.toggle("is-pinned", hudMode === "always" || menuOpen);
+    const hideForWasmMenu = menuOpen && useWasmMenu;
+    hud.hidden = !running || hudMode === "hidden" || hideForWasmMenu;
+    hud.classList.toggle("is-pinned", hudMode === "always" || (menuOpen && !useWasmMenu));
     menuPill.textContent = i18n.t("hud.menu");
     ffPill.textContent = i18n.t("hud.fastForward");
     ffPill.classList.toggle("is-active", fastForward);
@@ -612,7 +621,8 @@ export async function createPlayer(target, options = {}) {
     const isFull = document.fullscreenElement === shell || document.fullscreenElement === container;
     fullPill.textContent = isFull ? i18n.t("hud.exitFullscreen") : i18n.t("hud.fullscreen");
     const backend = gpuActive && gpuPresenter ? gpuPresenter.backend.toUpperCase() : "2D";
-    statsBadge.hidden = !showStats || !running;
+    statsBadge.hidden = !showStats || !running || menuOpen;
+    statsBadge.classList.toggle("is-touch-active", !touchCanvas.hidden);
     if (showStats && running) {
       statsBadge.textContent = i18n.t("hud.stats", {
         fps: lastStats.fps > 0 ? lastStats.fps.toFixed(1) : "--",
@@ -1067,7 +1077,9 @@ export async function createPlayer(target, options = {}) {
         layoutCanvases();
         refreshTouchOverlay(true);
         updateHudLabels();
-        hideHudNow();
+        const touchFirst = typeof navigator !== "undefined" && (navigator.maxTouchPoints || 0) > 0 && useWasmTouch && touchMode !== "off";
+        if (touchFirst) hideHudNow();
+        else pingHud(2200);
         shell.focus({ preventScroll: true });
         await ensureAudio(activeSoundRate);
         startInputLoop();
@@ -1543,35 +1555,40 @@ export async function createPlayer(target, options = {}) {
       }
 
       if (menuOpen) {
-        if (useWasmMenu && wasmUi && activePads.length > 0) {
-          const mergedNav = {
-            up: activePads.some((p) => p.nav.up),
-            down: activePads.some((p) => p.nav.down),
-            left: activePads.some((p) => p.nav.left),
-            right: activePads.some((p) => p.nav.right),
-            confirm: activePads.some((p) => p.nav.confirm),
-            back: activePads.some((p) => p.nav.back),
-            prevTab: activePads.some((p) => p.nav.prevTab),
-            nextTab: activePads.some((p) => p.nav.nextTab),
-          };
-          const mapNav = {
-            up: MENU_BUTTON.Up,
-            down: MENU_BUTTON.Down,
-            left: MENU_BUTTON.Left,
-            right: MENU_BUTTON.Right,
-            confirm: MENU_BUTTON.South,
-            back: MENU_BUTTON.East,
-            prevTab: MENU_BUTTON.L1,
-            nextTab: MENU_BUTTON.R1,
-          };
-          for (const act of navRepeater.step(mergedNav, now)) {
-            const code = mapNav[act];
-            if (code !== undefined) {
-              wasmUi.menuInputSource(true);
-              const resume = wasmUi.menuPress(code);
-              applyWasmUiActions();
-              if (resume) setMenuOpen(false);
-              else renderWasmMenu(false);
+        if (useWasmMenu && wasmUi) {
+          if (wasmUi.menuTick(now)) {
+            renderWasmMenu(false);
+          }
+          if (activePads.length > 0) {
+            const mergedNav = {
+              up: activePads.some((p) => p.nav.up),
+              down: activePads.some((p) => p.nav.down),
+              left: activePads.some((p) => p.nav.left),
+              right: activePads.some((p) => p.nav.right),
+              confirm: activePads.some((p) => p.nav.confirm),
+              back: activePads.some((p) => p.nav.back),
+              prevTab: activePads.some((p) => p.nav.prevTab),
+              nextTab: activePads.some((p) => p.nav.nextTab),
+            };
+            const mapNav = {
+              up: MENU_BUTTON.Up,
+              down: MENU_BUTTON.Down,
+              left: MENU_BUTTON.Left,
+              right: MENU_BUTTON.Right,
+              confirm: MENU_BUTTON.South,
+              back: MENU_BUTTON.East,
+              prevTab: MENU_BUTTON.L1,
+              nextTab: MENU_BUTTON.R1,
+            };
+            for (const act of navRepeater.step(mergedNav, now)) {
+              const code = mapNav[act];
+              if (code !== undefined) {
+                wasmUi.menuInputSource(true);
+                const resume = wasmUi.menuPress(code);
+                applyWasmUiActions();
+                if (resume) setMenuOpen(false);
+                else renderWasmMenu(false);
+              }
             }
           }
         }
@@ -1664,13 +1681,23 @@ export async function createPlayer(target, options = {}) {
 
   stage.addEventListener("pointerdown", (ev) => {
     unlockAudioFromGesture();
-    pingHud();
-    if (!menuOpen && handleWasmTouchPointer(0, ev)) return;
+    if (!menuOpen && handleWasmTouchPointer(0, ev)) {
+      if (ev.pointerType === "touch") hideHudNow();
+      return;
+    }
+    // Only reveal the auto-hiding top HUD on deliberate top-edge taps when touch controls are
+    // not handling input; never pop it on random gameplay presses.
+    if (!menuOpen && isInTopHudZone(ev)) {
+      pingHud(2600);
+    }
   });
   stage.addEventListener("pointermove", (ev) => {
-    pingHud();
     if (!menuOpen && (ev.pointerType === "touch" || (touchMode === "on" && ev.buttons !== 0))) {
       handleWasmTouchPointer(1, ev);
+      return;
+    }
+    if (!menuOpen && ev.pointerType !== "touch" && isInTopHudZone(ev)) {
+      pingHud(1400);
     }
   });
   stage.addEventListener("pointerup", (ev) => {
@@ -1691,26 +1718,27 @@ export async function createPlayer(target, options = {}) {
     return {
       x: (ev.clientX - rect.left) * dpr,
       y: (ev.clientY - rect.top) * dpr,
+      dpr,
     };
   }
 
   menuCanvas.addEventListener("pointermove", (ev) => {
     if (!wasmUi || !menuOpen) return;
-    const { x, y } = menuCoords(ev);
-    if (ev.pointerType === "touch" && menuTouchStartY !== null) {
-      const dy = menuTouchLastY - y;
-      menuTouchLastY = y;
-      if (Math.abs(y - menuTouchStartY) > 12) menuTouchMoved = true;
-      if (menuTouchMoved) {
-        wasmUi.menuScroll(dy);
-        renderWasmMenu(false);
-      }
-      return;
-    }
+    const { x, y, dpr } = menuCoords(ev);
     if (menuDragging) {
       wasmUi.menuDrag(1, x, y);
       applyWasmUiActions();
       renderWasmMenu(false);
+      return;
+    }
+    if (ev.pointerType === "touch" && menuTouchStartY !== null) {
+      const dy = menuTouchLastY - y;
+      menuTouchLastY = y;
+      if (Math.abs(y - menuTouchStartY) > 10 * dpr) menuTouchMoved = true;
+      if (menuTouchMoved) {
+        wasmUi.menuScroll(dy);
+        renderWasmMenu(false);
+      }
       return;
     }
     const over = wasmUi.menuHover(true, x, y);
@@ -1739,6 +1767,7 @@ export async function createPlayer(target, options = {}) {
       return;
     }
     if (ev.pointerType === "touch") {
+      wasmUi.menuTouchDown();
       menuTouchStartY = y;
       menuTouchLastY = y;
       menuTouchMoved = false;
@@ -1763,7 +1792,7 @@ export async function createPlayer(target, options = {}) {
     else renderWasmMenu(false);
   });
 
-  menuCanvas.addEventListener("pointerup", (ev) => {
+  const finishMenuTouch = (ev, cancelled) => {
     if (!wasmUi || !menuOpen) return;
     const { x, y } = menuCoords(ev);
     if (menuDragging) {
@@ -1771,8 +1800,10 @@ export async function createPlayer(target, options = {}) {
       wasmUi.menuDrag(2, x, y);
       applyWasmUiActions();
       renderWasmMenu(false);
-    } else if (ev.pointerType === "touch" && menuTouchStartY !== null) {
-      const wasTap = !menuTouchMoved;
+      return;
+    }
+    if (ev.pointerType === "touch" && menuTouchStartY !== null) {
+      const wasTap = !cancelled && !menuTouchMoved;
       menuTouchStartY = null;
       menuTouchLastY = null;
       menuTouchMoved = false;
@@ -1781,14 +1812,22 @@ export async function createPlayer(target, options = {}) {
         applyWasmUiActions();
         if (resume) setMenuOpen(false);
         else renderWasmMenu(false);
+      } else {
+        wasmUi.menuScrollEnd();
+        renderWasmMenu(false);
       }
     }
-  });
+  };
+
+  menuCanvas.addEventListener("pointerup", (ev) => finishMenuTouch(ev, false));
+  menuCanvas.addEventListener("pointercancel", (ev) => finishMenuTouch(ev, true));
 
   menuCanvas.addEventListener("wheel", (ev) => {
     if (!wasmUi || !menuOpen) return;
     ev.preventDefault();
-    wasmUi.menuScroll(ev.deltaY);
+    const { dpr } = stagePixels();
+    wasmUi.menuScroll(ev.deltaY * dpr);
+    wasmUi.menuScrollEnd();
     renderWasmMenu(false);
   }, { passive: false });
 

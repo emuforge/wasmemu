@@ -184,6 +184,12 @@
   color: var(--we-dim);
 }
 
+.we-stats-badge.is-touch-active {
+  bottom: auto;
+  top: 8px;
+  right: 8px;
+}
+
 .we-stats-badge[hidden] {
   display: none;
 }
