@@ -1669,17 +1669,17 @@ export async function createPlayer(target, options = {}) {
   });
   stage.addEventListener("pointermove", (ev) => {
     pingHud();
-    if (!menuOpen && ev.pointerType === "touch") {
+    if (!menuOpen && (ev.pointerType === "touch" || (touchMode === "on" && ev.buttons !== 0))) {
       handleWasmTouchPointer(1, ev);
     }
   });
   stage.addEventListener("pointerup", (ev) => {
-    if (!menuOpen && ev.pointerType === "touch") {
+    if (!menuOpen && (ev.pointerType === "touch" || touchMode === "on")) {
       handleWasmTouchPointer(2, ev);
     }
   });
   stage.addEventListener("pointercancel", (ev) => {
-    if (!menuOpen && ev.pointerType === "touch") {
+    if (!menuOpen && (ev.pointerType === "touch" || touchMode === "on")) {
       handleWasmTouchPointer(3, ev);
     }
   });

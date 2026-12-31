@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wasmemu Local Demo</title>
+  <link rel="stylesheet" href="/examples/custom-js-ui/overlay.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #070b12;
+      color: #eef2f8;
+      font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #0e1522;
+      border-bottom: 1px solid #22324a;
+    }
+    header strong { font-size: 15px; color: #38bdf8; margin-right: 4px; }
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    select, button {
+      border: 1px solid #2b3f5e;
+      background: #162235;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font: 600 13px/1.2 inherit;
+      cursor: pointer;
+    }
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    button:hover, select:hover { border-color: #38bdf8; }
+    main {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 540px;
+      border: 1px solid #22324a;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #05070b;
+    }
+    #status {
+      font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>wasmemu Local Demo</strong>
+    <label>
+      Core
+      <select id="core-sel"></select>
+    </label>
+    <label>
+      Overlay
+      <select id="overlay-sel">
+        <option value="wasm">Default WASM (wasmemu-ui.wasm)</option>
+        <option value="custom">Custom JS Example (overlay: "none")</option>
+        <option value="none">Headless (overlay: "none", no UI)</option>
+      </select>
+    </label>
+    <label>
+      Touch
+      <select id="touch-sel">
+        <option value="auto">Auto</option>
+        <option value="on">Always On (test on desktop)</option>
+        <option value="off">Off</option>
+      </select>
+    </label>
+    <label>
+      Homebrew ROM
+      <select id="rom-sel"></select>
+    </label>
+    <button id="btn-launch" class="primary" type="button">Mount / Reload</button>
+    <button id="btn-menu" type="button">Toggle Menu (F1 / Esc)</button>
+  </header>
+  <main>
+    <div id="stage"></div>
+    <div id="status">Loading local catalog...</div>
+  </main>
+  <script type="module">
+    import { createPlayer } from "/src/wasmemu.mjs";
+    import { attachCustomJsOverlay } from "/examples/custom-js-ui/overlay.mjs";
+
+    const coreSel = document.getElementById("core-sel");
+    const overlaySel = document.getElementById("overlay-sel");
+    const touchSel = document.getElementById("touch-sel");
+    const romSel = document.getElementById("rom-sel");
+    const btnLaunch = document.getElementById("btn-launch");
+    const btnMenu = document.getElementById("btn-menu");
+    const stage = document.getElementById("stage");
+    const status = document.getElementById("status");
+
+    let catalog = { cores: [], homebrew: [] };
+    let player = null;
+    let customOverlay = null;
+
+    function setStatus(msg) {
+      status.textContent = msg;
+    }
+
+    const CORE_TO_SYSTEM = {
+      nesemu: "nes",
+      snesemu: "snes",
+      gbemu: "gb",
+      gbaemu: "gba",
+      mdemu: "md",
+      n64emu: "n64",
+      smsemu: "sms",
+      wsemu: "wonderswan",
+    };
+
+    function populateRomsForCore(coreId) {
+      const sys = CORE_TO_SYSTEM[coreId] || null;
+      const matching = sys ? catalog.homebrew.filter((r) => r.system === sys) : [];
+      const others = sys ? catalog.homebrew.filter((r) => r.system !== sys) : catalog.homebrew;
+
+      romSel.replaceChildren();
+      const noneOpt = document.createElement("option");
+      noneOpt.value = "";
+      noneOpt.textContent = "Pick / Drop your own ROM";
+      romSel.appendChild(noneOpt);
+
+      for (const r of matching) {
+        const opt = document.createElement("option");
+        opt.value = r.url;
+        opt.textContent = `[${r.system}] ${r.name}`;
+        romSel.appendChild(opt);
+      }
+      for (const r of others) {
+        const opt = document.createElement("option");
+        opt.value = r.url;
+        opt.textContent = `[${r.system}] ${r.name}`;
+        romSel.appendChild(opt);
+      }
+      romSel.selectedIndex = matching.length ? 1 : 0;
+    }
+
+    async function loadCatalog() {
+      const resp = await fetch("/api/local-catalog.json");
+      catalog = await resp.json();
+
+      coreSel.replaceChildren();
+      for (const c of catalog.cores) {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.id} (${(c.bytes / (1024 * 1024)).toFixed(1)} MB local)`;
+        coreSel.appendChild(opt);
+      }
+      if (!catalog.cores.length) {
+        const opt = document.createElement("option");
+        opt.value = "nesemu";
+        opt.textContent = "No local .wasm built (using CDN)";
+        coreSel.appendChild(opt);
+      }
+      populateRomsForCore(coreSel.value || "nesemu");
+    }
+
+    async function mount() {
+      if (customOverlay) {
+        customOverlay.destroy();
+        customOverlay = null;
+      }
+      if (player) {
+        player.destroy();
+        player = null;
+      }
+      stage.replaceChildren();
+
+      const coreId = coreSel.value || "nesemu";
+      const localCore = catalog.cores.find((c) => c.id === coreId);
+      const mode = overlaySel.value;
+      const touch = touchSel.value;
+      const romUrl = romSel.value || null;
+
+      setStatus(`Mounting ${coreId} (overlay=${mode}, touch=${touch})...`);
+      const opts = {
+        core: coreId,
+        playerUrl: "/src/",
+        dataUrl: localCore ? "/src/" : "https://wasmemu.emuforge.org/",
+        wasmUrl: localCore ? localCore.wasmUrl : undefined,
+        gpuUrl: localCore?.gpuUrl || undefined,
+        game: romUrl,
+        autostart: Boolean(romUrl),
+        overlay: mode === "wasm" ? "wasm" : "none",
+        hud: mode === "wasm" ? "auto" : "hidden",
+        touch,
+        onReady(info) {
+          setStatus(`Running ${info.game} on ${info.coreId} (${info.backend}, ${info.soundRate} Hz, overlay=${mode})`);
+        },
+        onControllerChange(info) {
+          setStatus(`Controller switched: ${info.controller || "default"} (${info.coreId})`);
+        },
+        onError(err) {
+          setStatus(`Error: ${err.message}`);
+        },
+      };
+
+      player = await createPlayer(stage, opts);
+      if (mode === "custom") {
+        customOverlay = attachCustomJsOverlay(player, stage, { touch });
+      }
+    }
+
+    btnLaunch.addEventListener("click", () => mount());
+    btnMenu.addEventListener("click", () => player?.toggleMenu());
+    coreSel.addEventListener("change", () => {
+      populateRomsForCore(coreSel.value || "nesemu");
+      mount();
+    });
+    romSel.addEventListener("change", () => mount());
+    overlaySel.addEventListener("change", () => mount());
+    touchSel.addEventListener("change", () => {
+      if (overlaySel.value === "wasm" && player) {
+        player.setTouch({ mode: touchSel.value });
+      } else {
+        mount();
+      }
+    });
+
+    await loadCatalog();
+    await mount();
+  </script>
+</body>
+</html>

@@ -25,14 +25,20 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - name: Sync canonical runtime and wasmemu-ui.wasm from forge
+      - name: Sync canonical runtime, 16-locale i18n from frontend, and wasmemu-ui.wasm from forge
         run: |
           rustup target add wasm32-unknown-unknown
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           git clone -q --depth 1 -c core.symlinks=false \
             "https://github.com/$GITHUB_REPOSITORY_OWNER/forge" "$work/forge"
+          git clone -q --depth 1 --filter=blob:none --no-checkout -c core.symlinks=false \
+            "https://github.com/$GITHUB_REPOSITORY_OWNER/frontend" "$work/frontend"
+          git -C "$work/frontend" sparse-checkout set --no-cone '/assets/i18n/'
+          git -C "$work/frontend" checkout -q
+          python3 "$work/forge/tools/sync-ingame-i18n.py" "$work/frontend/assets/i18n"
           bash tools/sync-runtime.sh "$work/forge" --build-ui
+          node tools/sync-i18n.mjs "$work/frontend/assets/i18n"
       - name: Run checks
         run: ./tools/check.sh
       - name: Fetch stable and nightly WebAssembly cores
