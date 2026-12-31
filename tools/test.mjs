@@ -442,8 +442,31 @@ test("wasmemu-ui.wasm instantiates cleanly and drives cabemu touch controls and 
   assert.equal(placed.length, 4);
   assert.ok(placed[2] > 0 && placed[3] > 0);
 
+  ui.setMetrics(800, 600, 1, false, true);
+  ui.setSlots([{ slot: 0, savedAt: Date.now() - 120_000 }]);
+  // 1x1 valid RGBA PNG thumbnail
+  const pngThumb = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
+  ui.setSlotThumb(0, pngThumb);
   ui.setMenuOpen(true);
   assert.equal(ui.menuChanged(), true);
+  // Navigate to SaveStates (R1) and render full RGBA frame (verifies no SystemTime::now trap on wasm32)
+  assert.equal(ui.menuPress(MENU_BUTTON.R1), false);
+  const prevImageData = globalThis.ImageData;
+  globalThis.ImageData = class {
+    constructor(data, w, h) {
+      this.data = data;
+      this.width = w;
+      this.height = h;
+    }
+  };
+  try {
+    let drew = false;
+    const fakeCanvas = { width: 0, height: 0, getContext: () => ({ putImageData: () => { drew = true; } }) };
+    assert.equal(ui.renderMenu(fakeCanvas, 800, 600, true), true);
+    assert.equal(drew, true);
+  } finally {
+    globalThis.ImageData = prevImageData;
+  }
   assert.equal(ui.menuPress(MENU_BUTTON.Start), true);
   ui.closeGame();
 });
